@@ -4,6 +4,8 @@ Tattico di bordo basato sul GPS del telefono o del tablet, sviluppato per Round 
 
 Sito: https://velaroundrobin-maker.github.io/rr-regatta/
 
+Nella cartella `radio/` c'è un'app a parte, **RR Radio** (decodifica CW e RTTY senza internet): https://velaroundrobin-maker.github.io/rr-regatta/radio/
+
 ## Versione 0.11.2
 
 - Polari agganciate al vento già in uso (vento medio aggiornato dalle stime di bolina, tarature, indicazioni dell'equipaggio): nessuna nuova taratura e nessuna scadenza per direzione e vento vero; valgono tutte le fonti. Tolta l'impostazione «valgono per N minuti».

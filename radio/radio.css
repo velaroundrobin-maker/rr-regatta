@@ -1,0 +1,95 @@
+:root{--nero:#000;--fondo:#0b0b0b;--pannello:#161616;--linea:#383838;--bianco:#fff;--grigio:#b5b5b5;--spento:#7a7a7a;--rosso:#ff0000;--verde:#3cff6a}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--fondo);color:var(--bianco);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none;padding-bottom:env(safe-area-inset-bottom)}
+button,.bottone{font:inherit;font-weight:800;color:var(--bianco);background:var(--pannello);border:2px solid var(--linea);border-radius:10px;min-height:46px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--bianco);outline-offset:2px}
+.principale{background:var(--rosso);border-color:var(--rosso)}
+.ferma{border-color:var(--rosso)}
+input,select,textarea{font:inherit;color:var(--bianco);background:#000;border:2px solid var(--linea);border-radius:8px;padding:8px}
+textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:vertical}
+
+.testata{display:flex;align-items:center;gap:10px;padding:7px 12px;padding-top:max(7px,env(safe-area-inset-top));background:var(--nero);border-bottom:3px solid var(--rosso);position:sticky;top:0;z-index:5}
+.logo{width:34px;height:34px;object-fit:contain}
+.titolo{display:flex;flex-direction:column;line-height:1.1}
+.titolo strong{font-size:20px}
+.titolo small{font-size:12px;color:var(--grigio)}
+.ascolto{margin-left:auto;border-color:var(--rosso);min-width:128px}
+.ascolto.attivo{background:var(--rosso)}
+
+.schede{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px 0}
+.scheda{min-height:42px}
+.scheda.attiva{background:var(--bianco);color:#000;border-color:var(--bianco)}
+.sotto{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.sotto.due{grid-template-columns:1fr 1fr}
+.sottoscheda{min-height:40px;font-size:14px}
+.sottoscheda.attiva{border-color:var(--rosso);background:#000}
+
+.avviso{margin:8px 10px 0;padding:9px 12px;border:2px solid var(--rosso);border-radius:10px;background:#000;font-weight:700}
+
+.cascata-box{position:relative;margin:8px 10px 0;border:1px solid var(--linea);border-radius:10px;overflow:hidden;background:#000}
+#cascata{display:block;width:100%;height:110px;touch-action:manipulation;image-rendering:pixelated}
+.scala{position:relative;height:16px;font-size:11px;color:var(--grigio);border-top:1px solid var(--linea)}
+.scala span{position:absolute;top:1px;transform:translateX(-50%)}
+.livello{height:5px;background:#222}
+.livello i{display:block;height:100%;width:0;background:var(--verde);transition:width .1s}
+.livello i.troppo{background:var(--rosso)}
+
+.vista{padding:10px}
+.stato-riga{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:15px;color:var(--grigio);margin-bottom:6px}
+.stato-riga b{color:var(--bianco);font-variant-numeric:tabular-nums}
+.spia{width:16px;height:16px;border-radius:50%;border:2px solid var(--spento);flex:none}
+.spia.presente{border-color:var(--bianco)}
+.spia.acceso{background:var(--verde);border-color:var(--verde)}
+.spia.agganciato{background:var(--bianco);border-color:var(--bianco)}
+
+.testo-box{background:#000;border:1px solid var(--linea);border-radius:10px;height:34vh;min-height:150px;overflow:auto}
+.testo{margin:0;padding:10px;font:700 20px/1.35 ui-monospace,"Cascadia Mono","Roboto Mono",Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+.comandi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.comandi>button,.comandi>.bottone{flex:1 1 0}
+.comandi.grandi button{min-height:58px;font-size:17px}
+.interruttore{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px}
+.interruttore input{width:24px;height:24px;accent-color:var(--rosso)}
+.cursore{display:flex;align-items:center;gap:8px;font-weight:700;flex:1 1 200px}
+.cursore input{flex:1;accent-color:var(--rosso);height:30px}
+.cursore b{min-width:60px;text-align:right;font-variant-numeric:tabular-nums}
+.nota{font-size:13px;color:var(--grigio);margin:10px 0 0}
+.campi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.campi.quattro{grid-template-columns:1fr 1fr;margin-top:8px}
+.campi label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:var(--grigio)}
+.campi input,.campi select{width:100%;font-size:17px;font-weight:800;color:var(--bianco);text-transform:uppercase}
+.pronti{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.pronti button{min-height:44px;font-size:14px;padding:4px 6px}
+.etichetta-testo{display:block;font-size:13px;font-weight:700;color:var(--grigio);margin:4px 0 3px}
+
+.lampada{margin-top:10px;border:3px solid var(--linea);border-radius:14px;background:#000;padding:8px 10px;text-align:center;transition:background .02s}
+.lampada.acceso{background:var(--bianco);color:#000;border-color:var(--bianco)}
+.lettera{font:900 64px/1 system-ui,sans-serif;min-height:66px}
+.codice{font:900 46px/1 ui-monospace,monospace;letter-spacing:10px;min-height:50px;margin-top:4px}
+.codice .fatto{opacity:.3}
+.dove{font-size:13px;font-weight:700;color:var(--grigio);min-height:18px}
+.lampada.acceso .dove{color:#333}
+.messaggio{margin-top:8px;padding:8px;background:#000;border:1px solid var(--linea);border-radius:10px;font:700 16px/1.7 ui-monospace,monospace;word-break:break-word;max-height:24vh;overflow:auto}
+.messaggio span{padding:1px 2px;border-radius:4px}
+.messaggio span.ora{background:var(--rosso)}
+.messaggio span.fatto{color:var(--spento)}
+.messaggio small{display:block;font-size:13px;color:var(--grigio);letter-spacing:1px;margin-top:6px}
+
+.titoletto{font-size:15px;margin:14px 0 6px;color:var(--bianco);border-left:4px solid var(--rosso);padding-left:8px}
+.tabella{width:100%;border-collapse:collapse;font-size:15px}
+.tabella th,.tabella td{border-bottom:1px solid var(--linea);padding:7px 4px;text-align:left}
+.tabella th{font-size:12px;color:var(--grigio)}
+#vista-info p{margin:6px 0}
+@media (min-width:700px){.vista,.schede,.cascata-box{max-width:760px;margin-left:auto;margin-right:auto}.cascata-box{margin-top:8px}.testo-box{height:40vh}}
+
+.campi.uno{grid-template-columns:1fr}
+.testo-box.basso{height:auto;min-height:70px;max-height:20vh;margin-top:8px}
+.tasto{display:flex;width:100%;min-height:150px;margin-top:10px;font-size:26px;letter-spacing:4px;border:4px solid var(--rosso);border-radius:18px;background:#000;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+.tasto.giu{background:var(--bianco);color:#000;border-color:var(--bianco)}
+.esito{margin-top:8px;font:700 18px/1.6 ui-monospace,monospace;word-break:break-word;min-height:1.6em}
+.esito .giusto{color:var(--verde)}
+.esito .sbagliato,.esito .in-più{color:#000;background:var(--rosso);border-radius:3px}
+.esito .mancante{color:var(--rosso);text-decoration:underline}
+.esito small{display:block;font:700 14px/1.4 system-ui,sans-serif;color:var(--grigio)}
+.risposta{width:100%;margin-top:8px;font-size:22px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
