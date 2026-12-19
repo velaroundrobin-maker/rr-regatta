@@ -7,12 +7,12 @@
 <title>RR Radio · Round Robin Labs</title>
 <link rel="icon" href="./round-robin-logo.png" type="image/png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./radio.css?v=0.1">
+<link rel="stylesheet" href="./radio.css?v=0.2">
 </head>
 <body>
 <header class="testata">
   <img src="./round-robin-logo.png" alt="" class="logo">
-  <div class="titolo"><strong>RR Radio</strong><small>Round Robin Labs™ · <span id="versione">versione 0.1</span></small></div>
+  <div class="titolo"><strong>RR Radio</strong><small>Round Robin Labs™ · <span id="versione">versione 0.2</span></small></div>
   <button type="button" id="btn-ascolto" class="ascolto">▶ ASCOLTA</button>
 </header>
 
@@ -47,7 +47,9 @@
     </div>
     <div class="testo-box"><pre id="cw-testo" class="testo" aria-live="polite"></pre></div>
     <div class="comandi">
-      <label class="interruttore"><input type="checkbox" id="cw-auto" checked> tono automatico</label>
+      <label class="interruttore"><input type="checkbox" id="cw-auto" checked> cerca da solo la stazione più forte</label>
+    </div>
+    <div class="comandi">
       <label class="cursore">soglia <input type="range" id="cw-soglia" min="3" max="20" step="1" value="8"><b id="cw-soglia-v">8 dB</b></label>
     </div>
     <div class="comandi">
@@ -55,7 +57,7 @@
       <button type="button" data-azione="salva" data-testo="cw-testo">Salva</button>
       <button type="button" data-azione="pulisci" data-testo="cw-testo">Pulisci</button>
     </div>
-    <p class="nota">Radio in CW o in USB, tono fra 300 e 1.200 Hz. La velocità si adatta da sola anche a una mano incerta; il segno · indica una lettera non riconosciuta.</p>
+    <p class="nota">Radio in CW o in USB, tono fra 300 e 1.200 Hz. Tocca la cascata sulla stazione da leggere: l'app la aggancia e la segue. Legge sia una macchina sia una mano umana: misura da sé punti, linee e pause di chi trasmette e all'inizio di ogni trasmissione rilegge e corregge. Il segno · è una lettera non riconosciuta.</p>
   </div>
 
   <div id="cw-trasmetti" hidden>
@@ -69,16 +71,18 @@
       <button type="button" data-pronto="bene">Tutto bene</button>
       <button type="button" data-pronto="richiamo">Richiamo tra 1 ora</button>
       <button type="button" data-pronto="fine">Fine</button>
+      <button type="button" data-pronto="cancella">Cancella</button>
     </div>
-    <label class="etichetta-testo" for="tx-testo">Messaggio (scrivi o detta; le lettere accentate diventano normali)</label>
+    <label class="etichetta-testo" for="tx-testo">Messaggio: scrivi o detta, gli accenti si tolgono da soli</label>
     <textarea id="tx-testo" rows="3" autocapitalize="characters" spellcheck="false"></textarea>
+    <p id="tx-avviso" class="nota avviso-testo" hidden></p>
+    <div class="riga-titolo"><h2 class="titoletto">In Morse</h2><button type="button" id="tx-copia" class="piccolo">Copia il Morse</button></div>
+    <div id="tx-traduzione" class="traduzione" aria-live="off"></div>
     <div class="comandi">
-      <label class="cursore">velocità <input type="range" id="tx-ppm" min="5" max="25" step="1" value="12"><b id="tx-ppm-v">12 ppm</b></label>
-      <label class="interruttore"><input type="checkbox" id="tx-ripeti" checked> ripeti 2 volte</label>
+      <label class="cursore">velocità <input type="range" id="tx-ppm" min="5" max="30" step="1" value="12"><b id="tx-ppm-v">12 ppm</b></label>
     </div>
     <div class="comandi">
-      <label class="interruttore"><input type="checkbox" id="tx-suono" checked> suono</label>
-      <label class="interruttore"><input type="checkbox" id="tx-vibra"> vibrazione</label>
+      <label class="interruttore"><input type="checkbox" id="tx-ripeti" checked> ripeti 2 volte</label>
     </div>
 
     <div id="tx-lampada" class="lampada">
@@ -86,15 +90,29 @@
       <div id="tx-codice" class="codice"></div>
       <div id="tx-dove" class="dove"></div>
     </div>
-    <div id="tx-messaggio" class="messaggio"></div>
 
+    <h2 class="titoletto">Lo batti tu, col tasto della radio</h2>
     <div class="comandi grandi">
-      <button type="button" id="tx-indietro">◀</button>
-      <button type="button" id="tx-via" class="principale">▶ GUIDA</button>
-      <button type="button" id="tx-avanti">▶▶ LETTERA</button>
-      <button type="button" id="tx-stop" class="ferma">■ STOP</button>
+      <button type="button" id="tx-indietro" aria-label="Lettera precedente">◀</button>
+      <button type="button" id="tx-guida" class="principale">▶ A RITMO</button>
+      <button type="button" id="tx-avanti">LETTERA ▶</button>
     </div>
-    <p class="nota"><b>GUIDA</b>: l'app suona e accende la lampada al ritmo giusto, tu batti il tasto insieme. <b>LETTERA</b>: mostra una lettera alla volta, la batti con calma e tocchi di nuovo per la successiva. Trasmettere in CW richiede la licenza di radioamatore e si fa solo sulle frequenze radioamatoriali.</p>
+    <div class="comandi">
+      <label class="interruttore"><input type="checkbox" id="tx-suono" checked> suono</label>
+      <label class="interruttore"><input type="checkbox" id="tx-vibra"> vibrazione</label>
+    </div>
+
+    <h2 class="titoletto">Lo suona il telefono</h2>
+    <div class="campi">
+      <label>Tono <select id="tx-tono"><option value="500">500 Hz</option><option value="600">600 Hz</option><option value="700">700 Hz</option><option value="800">800 Hz</option><option value="1000">1.000 Hz</option></select></label>
+      <label>Prima di partire <select id="tx-attesa"><option value="0">subito</option><option value="3">3 secondi</option><option value="5">5 secondi</option><option value="10">10 secondi</option></select></label>
+    </div>
+    <div class="comandi grandi">
+      <button type="button" id="tx-prova">TONO DI PROVA</button>
+      <button type="button" id="tx-suona" class="principale">▶ SUONA</button>
+    </div>
+    <button type="button" id="tx-stop" class="ferma largo">■ STOP</button>
+    <p class="nota"><b>A RITMO</b>: suono, lampada e vibrazione ti danno il ritmo giusto e tu batti il tasto insieme. <b>LETTERA</b>: una lettera alla volta, la batti con calma e tocchi per la successiva; fra una parola e l'altra fai una pausa lunga. <b>SUONA</b>: il telefono suona il messaggio come una macchina, da avvicinare al microfono della radio o da collegare col cavo; il volume va al massimo e «prima di partire» ti lascia il tempo di premere il PTT. Lo schermo resta acceso finché suona. Si trasmette solo con la licenza di radioamatore, sulle frequenze radioamatoriali.</p>
   </div>
 
   <div id="cw-esercizio" hidden>
@@ -107,36 +125,38 @@
       <div class="campi uno">
         <label>Da battere <input id="es-frase" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       </div>
-      <div id="es-aiuto" class="messaggio"></div>
+      <div id="es-aiuto" class="traduzione piccola"></div>
       <div class="testo-box basso"><pre id="es-letto" class="testo"></pre></div>
       <div id="es-esito" class="esito"></div>
       <button type="button" id="es-tasto-btn" class="tasto" aria-label="Tasto Morse: tieni premuto per trasmettere">TASTO</button>
       <div class="comandi">
+        <button type="button" id="es-senti">▶ Senti la frase</button>
         <button type="button" id="es-nuova">Nuova frase</button>
         <button type="button" id="es-ricomincia">Ricomincia</button>
       </div>
-      <p class="nota">Tieni premuto il tasto: breve per il punto, lungo per la linea. Sul computer va bene anche la barra spaziatrice. L'app legge quello che batti adattandosi alla tua mano: ad ogni lettera finita la scrive sopra.</p>
+      <p class="nota">Tieni premuto il tasto: breve per il punto, lungo per la linea. Sul computer va bene anche la barra spaziatrice. L'app legge come farebbe dalla radio: misura la tua mano, ogni lettera finita la scrive sopra e la confronta con la frase. Fra una parola e l'altra fai una pausa lunga.</p>
     </div>
 
     <div id="es-ascolto" hidden>
-      <div class="stato-riga">
-        <span>lettere: <b id="es-set">—</b></span>
+      <div class="campi">
+        <label>Cosa ascolti <select id="es-tipo"><option value="gruppi">gruppi di lettere</option><option value="frasi">frasi</option></select></label>
+        <label>Velocità <select id="es-ppm"><option>10</option><option>12</option><option>15</option><option>18</option><option>20</option><option>25</option></select></label>
       </div>
-      <div class="comandi">
+      <div class="comandi" id="es-riga-livello">
         <label class="cursore">lettere <input type="range" id="es-livello" min="2" max="40" step="1" value="2"><b id="es-livello-v">2</b></label>
       </div>
+      <div class="stato-riga" id="es-riga-set"><span>lettere: <b id="es-set">—</b></span></div>
       <div class="comandi">
-        <label class="cursore">velocità <input type="range" id="es-ppm" min="10" max="25" step="1" value="18"><b id="es-ppm-v">18 ppm</b></label>
-        <label class="interruttore"><input type="checkbox" id="es-pause" checked> pause lunghe</label>
+        <label class="interruttore"><input type="checkbox" id="es-pause" checked> pause lunghe fra le lettere</label>
       </div>
       <div class="comandi grandi">
-        <button type="button" id="es-suona" class="principale">▶ NUOVO GRUPPO</button>
+        <button type="button" id="es-suona" class="principale">▶ NUOVO</button>
         <button type="button" id="es-ripeti">↻ RIPETI</button>
       </div>
       <input id="es-risposta" class="risposta" placeholder="scrivi quello che hai sentito" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <div class="comandi"><button type="button" id="es-controlla">Controlla</button></div>
       <div id="es-risultato" class="esito"></div>
-      <p class="nota">Metodo Koch: le lettere si imparano a velocità piena, con pause lunghe fra l'una e l'altra. Quando arrivi al 90% su almeno 20 lettere, l'app ne aggiunge una nuova.</p>
+      <p class="nota">Metodo Koch: le lettere si imparano alla velocità vera, con pause lunghe fra l'una e l'altra. Quando arrivi al 90% su almeno 20 lettere, l'app ne aggiunge una nuova.</p>
     </div>
   </div>
 </main>
@@ -194,6 +214,6 @@
   <p class="nota">Nessun dato esce dal telefono: l'audio si elabora solo qui.</p>
 </main>
 
-<script type="module" src="./js/app.mjs?v=0.1"></script>
+<script type="module" src="./js/app.mjs?v=0.2"></script>
 </body>
 </html>

@@ -1,10 +1,11 @@
 // RR Radio · Round Robin Labs: decodifica CW e RTTY senza internet, aiuto alla trasmissione Morse a mano.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.1";
-import {nuovoRtty} from "./rtty.mjs?v=0.1";
-import {inMorse, tempi, nuovoDecodificatoreCw, nuovoInterprete, normalizza} from "./morse.mjs?v=0.1";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.1";
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2";
+import {nuovoRtty} from "./rtty.mjs?v=0.2";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.2";
 
-const VERSIONE = "0.1";
+const VERSIONE = "0.2";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -12,7 +13,7 @@ const FMIN = 200, FMAX = 3000;
 // ---------- impostazioni salvate sul telefono ----------
 const imp = Object.assign({
   scheda: "cw", cwSotto: "ricevi", mio: "IU1XJQ", suo: "", ppmTx: 12, ripeti: true, suono: true, vibra: false,
-  messaggio: "", esModo: "tasto", esLivello: 2, esPpm: 18, esPause: true, esGiuste: 0, esTotali: 0, cwAuto: true, cwSoglia: 8, rtShift: "auto", rtBaud: "auto", rtVerso: "auto", rtCentro: "auto"
+  messaggio: "", tonoTx: 700, attesaTx: 3, esModo: "tasto", esFrase: "", esTipo: "gruppi", esLivello: 2, esPpm: 18, esPause: true, esGiuste: 0, esTotali: 0, cwAuto: true, cwSoglia: 8, rtShift: "auto", rtBaud: "auto", rtVerso: "auto", rtCentro: "auto"
 }, (() => { try { return JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { return {}; } })());
 const salvaImp = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(imp)); } catch { /* memoria non disponibile */ } };
 
@@ -50,7 +51,17 @@ function aggiungi(id, t) {
   el.textContent = s;
   if (inFondo) box.scrollTop = box.scrollHeight;
 }
-function correggi(id, c) { const el = $(id); el.textContent = el.textContent.slice(0, el.textContent.length - c.togli) + c.metti; }
+// Uscita a correzioni del CW: togli in fondo, poi aggiungi (se il testo è stato pulito, si toglie solo quello che c'è).
+const applicaSicuro = (testo, r) => testo.slice(0, Math.max(0, testo.length - r.togli)) + r.metti;
+function correggi(id, r) {
+  if (!r.togli && !r.metti) return;
+  const el = $(id), box = el.parentElement;
+  const inFondo = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  let s = applicaSicuro(el.textContent, r);
+  if (s.length > 30000) s = s.slice(-25000);
+  el.textContent = s;
+  if (inFondo) box.scrollTop = box.scrollHeight;
+}
 const dataNome = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${z(d.getDate())}-${z(d.getMonth() + 1)}-${d.getFullYear()} ${z(d.getHours())}${z(d.getMinutes())}`; };
 function scarica(nome, blob) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome;
@@ -59,7 +70,7 @@ function scarica(nome, blob) {
 document.querySelectorAll("[data-azione]").forEach(b => b.addEventListener("click", async () => {
   const el = $(b.dataset.testo), testo = el.textContent;
   const modo = b.dataset.testo.startsWith("cw") ? "CW" : "RTTY";
-  if (b.dataset.azione === "pulisci") { el.textContent = ""; return; }
+  if (b.dataset.azione === "pulisci") { el.textContent = ""; if (modo === "CW") cw?.azzera(); return; }
   if (!testo.trim()) { avviso("Non c'è ancora testo."); return; }
   if (b.dataset.azione === "copia") {
     try { await navigator.clipboard.writeText(testo); avviso("Testo copiato.", 2500); } catch { avviso("Copia non riuscita: tieni premuto sul testo per selezionarlo."); }
@@ -92,8 +103,7 @@ function elaboraBlocco(buf) {
   if (registrazione) registrazione.push(Float32Array.from(buf));
   cascata.elabora(buf);
   if (imp.scheda === "cw" || imp.scheda === "info" && ultimaScheda() === "cw") {
-    aggiungi("cw-testo", cw.elabora(buf));
-    for (const c of cw.correzioni()) correggi("cw-testo", c);
+    correggi("cw-testo", cw.elabora(buf));
   } else if (imp.scheda === "rtty" || imp.scheda === "info") {
     aggiungi("rt-testo", rtty.elabora(buf));
   }
@@ -187,8 +197,9 @@ $("cascata").addEventListener("click", e => {
   const f = Math.round(cascata.frequenza(e.offsetX));
   if (!cw) preparaDecodificatori(48000);
   if (imp.scheda === "cw") {
-    imp.cwAuto = false; $("cw-auto").checked = false; cw.imposta({tono: f, autoTono: false});
-    avviso(`Tono fissato a ${f} Hz. Per tornare alla ricerca automatica spunta «tono automatico».`, 4000);
+    imp.cwAuto = false; $("cw-auto").checked = false;
+    const t = Math.round(cw.aggancia(f));
+    avviso(`Stazione agganciata a ${t} Hz: l'app la segue. Per tornare alla ricerca della più forte spunta la casella sotto il testo.`, 4000);
   } else if (imp.scheda === "rtty") {
     imp.rtCentro = "fisso"; imp.rtFc = f; $("rt-sel-centro").value = "fisso";
     rtty.imposta({fc: f, auto: {centro: false}});
@@ -301,19 +312,23 @@ $("file-audio").addEventListener("change", async e => {
 // Ricorda l'ultima scheda di decodifica (per i file aperti dalla scheda INFO).
 document.querySelectorAll("[data-scheda]").forEach(b => b.addEventListener("click", () => { if (b.dataset.scheda !== "info") mostraScheda.ultima = b.dataset.scheda; }));
 
-// ---------- trasmissione a mano ----------
-const tx = {segni: [], lettere: [], i: 0, modo: null, t0: 0, seq: [], osc: null, guadagno: null, raf: 0};
+// ---------- trasmissione: traduzione, a mano o suonata dal telefono ----------
+const simboli = codice => [...codice].map(e => e === "." ? "●" : "▬").join("");
+const tx = {segni: [], invio: [], lettere: [], chip: [], i: 0, modo: null, t0: 0, suono: null, raf: 0, mostrata: false, ultimo: -1, prova: null};
 $("tx-mio").value = imp.mio; $("tx-suo").value = imp.suo; $("tx-testo").value = imp.messaggio;
 $("tx-ppm").value = imp.ppmTx; $("tx-ppm-v").textContent = imp.ppmTx + " ppm";
 $("tx-ripeti").checked = imp.ripeti; $("tx-suono").checked = imp.suono; $("tx-vibra").checked = imp.vibra;
+$("tx-tono").value = imp.tonoTx; $("tx-attesa").value = imp.attesaTx;
 const nomin = v => normalizza(v).replace(/[^A-Z0-9/]/g, "");
 $("tx-mio").addEventListener("input", e => { imp.mio = nomin(e.target.value); salvaImp(); });
 $("tx-suo").addEventListener("input", e => { imp.suo = nomin(e.target.value); salvaImp(); });
 $("tx-testo").addEventListener("input", e => { imp.messaggio = e.target.value; salvaImp(); fermaTx(); preparaTx(); });
-$("tx-ppm").addEventListener("input", e => { imp.ppmTx = +e.target.value; $("tx-ppm-v").textContent = imp.ppmTx + " ppm"; salvaImp(); });
+$("tx-ppm").addEventListener("input", e => { imp.ppmTx = +e.target.value; $("tx-ppm-v").textContent = imp.ppmTx + " ppm"; salvaImp(); fermaTx(); mostraLettera(-1); });
 $("tx-ripeti").addEventListener("change", e => { imp.ripeti = e.target.checked; salvaImp(); fermaTx(); preparaTx(); });
 $("tx-suono").addEventListener("change", e => { imp.suono = e.target.checked; salvaImp(); });
 $("tx-vibra").addEventListener("change", e => { imp.vibra = e.target.checked; salvaImp(); });
+$("tx-tono").addEventListener("change", e => { imp.tonoTx = +e.target.value; salvaImp(); });
+$("tx-attesa").addEventListener("change", e => { imp.attesaTx = +e.target.value; salvaImp(); });
 
 const testa = () => `${imp.suo || "CQ"} DE ${imp.mio || "?"}`;
 async function posizione() {
@@ -340,146 +355,178 @@ document.querySelectorAll("[data-pronto]").forEach(b => b.addEventListener("clic
     case "bene": m = `${testa()} TUTTO BENE A BORDO <BT> K`; break;
     case "richiamo": m = `${testa()} QRX 60 MIN <BT> K`; break;
     case "fine": m = `${testa()} 73 <SK>`; break;
+    case "cancella": m = ""; break;
   }
   $("tx-testo").value = m; imp.messaggio = m; salvaImp(); fermaTx(); preparaTx();
+  if (b.dataset.pronto === "cancella") $("tx-testo").focus();
 }));
 
-const simboli = codice => [...codice].map(e => e === "." ? "●" : "▬");
+// Il messaggio in Morse, lettera per lettera, e la sequenza da trasmettere (due volte se richiesto).
 function preparaTx() {
-  let t = $("tx-testo").value;
-  if (imp.ripeti && normalizza(t)) t = t + " " + t;
-  tx.segni = inMorse(t);
-  tx.lettere = tx.segni.map((s, k) => s.spazio ? null : k).filter(k => k !== null);
-  tx.i = Math.min(tx.i, Math.max(0, tx.lettere.length - 1));
-  disegnaMessaggio(); mostraLettera(-1);
+  tx.segni = inMorse($("tx-testo").value);
+  const ns = nonTrasmissibili($("tx-testo").value);
+  $("tx-avviso").hidden = !ns.length;
+  $("tx-avviso").textContent = ns.length ? `Il Morse non ha ${ns.map(c => "«" + c + "»").join(" ")}: ${ns.length > 1 ? "vengono saltati" : "viene saltato"}.` : "";
+  tx.invio = tx.segni.map((s, k) => ({...s, chip: k, copia: 1}));
+  if (imp.ripeti && tx.segni.length) tx.invio = [...tx.invio, {spazio: true, chip: -1, copia: 2}, ...tx.segni.map((s, k) => ({...s, chip: k, copia: 2}))];
+  tx.lettere = tx.invio.map((s, k) => s.spazio ? null : k).filter(k => k !== null);
+  tx.i = 0; tx.mostrata = false;
+  disegnaChip($("tx-traduzione"), tx.segni, tx.chip);
+  mostraLettera(-1);
 }
-function disegnaMessaggio(attuale = -1) {
-  const box = $("tx-messaggio");
-  if (!tx.segni.length) { box.textContent = "Scrivi un messaggio o scegline uno pronto."; return; }
-  box.innerHTML = "";
-  tx.segni.forEach((s, k) => {
-    if (s.spazio) { box.append(" "); return; }
-    const sp = document.createElement("span");
-    sp.textContent = s.testo;
-    if (k === attuale) sp.className = "ora"; else if (attuale >= 0 && k < attuale) sp.className = "fatto";
-    box.append(sp);
+function disegnaChip(box, segni, chip) {
+  box.innerHTML = ""; chip.length = 0;
+  if (!segni.length) { const v = document.createElement("span"); v.className = "vuoto"; v.textContent = "Scrivi un messaggio o scegline uno pronto."; box.append(v); return; }
+  let parola = null;
+  segni.forEach((s, k) => {
+    if (s.spazio || !parola) { parola = document.createElement("span"); parola.className = "parola"; box.append(parola); }
+    if (s.spazio) { chip[k] = null; return; }
+    const el = document.createElement("span"); el.className = "segno";
+    const b = document.createElement("b"); b.textContent = s.testo;
+    const i = document.createElement("i"); i.textContent = simboli(s.codice);
+    el.append(b, i); parola.append(el); chip[k] = el;
   });
-  const sm = document.createElement("small");
-  sm.textContent = tx.segni.map(s => s.spazio ? "/" : s.codice).join(" ").replace(/ \/ /g, " / ");
-  box.append(sm);
-  box.querySelector(".ora")?.scrollIntoView({block: "nearest"});
 }
+function evidenzia(k) {
+  const s = tx.invio[k], c = s ? s.chip : -1;
+  tx.chip.forEach((el, j) => { if (el) el.className = "segno" + (j === c ? " ora" : c >= 0 && j < c ? " fatto" : ""); });
+  if (c >= 0) tx.chip[c]?.scrollIntoView({block: "nearest", inline: "nearest"});
+}
+const durataTx = () => durataTotale(tempi(tx.invio, imp.ppmTx));
 function mostraLettera(k, fatti = 0) {
-  const s = tx.segni[k];
+  const s = tx.invio[k];
   $("tx-lettera").textContent = s ? s.testo : "—";
   const cod = $("tx-codice"); cod.innerHTML = "";
-  if (s) simboli(s.codice).forEach((x, j) => { const e = document.createElement("span"); e.textContent = x; if (j < fatti) e.className = "fatto"; cod.append(e); });
-  const n = s ? tx.lettere.indexOf(k) + 1 : 0;
-  $("tx-dove").textContent = s ? `lettera ${n} di ${tx.lettere.length}` : tx.lettere.length ? `${tx.lettere.length} lettere · circa ${Math.round(durataTx())} s alla velocità scelta` : "";
+  if (s) [...simboli(s.codice)].forEach((x, j) => { const e = document.createElement("span"); e.textContent = x; if (j < fatti) e.className = "fatto"; cod.append(e); });
+  let dove = "";
+  if (s) {
+    const n = tx.lettere.indexOf(k) + 1;
+    dove = `lettera ${n} di ${tx.lettere.length}` + (s.copia === 2 ? " · ripetizione" : "");
+    if (tx.modo !== "guida" && tx.modo !== "suona" && k > 0 && tx.invio[k - 1]?.spazio) dove = "NUOVA PAROLA: prima fai una pausa lunga · " + dove;
+  } else if (tx.lettere.length) dove = `${tx.lettere.length} lettere · circa ${Math.max(1, Math.round(durataTx()))} s a ${imp.ppmTx} ppm`;
+  $("tx-dove").textContent = dove;
+  if (!s) evidenzia(-1);
 }
-const durataTx = () => tempi(tx.segni, imp.ppmTx).reduce((a, x) => a + x.durata, 0);
+$("tx-copia").addEventListener("click", async () => {
+  if (!tx.segni.length) { avviso("Scrivi prima il messaggio."); return; }
+  const testo = tx.segni.map(s => s.spazio ? "/" : s.codice).join(" ");
+  try { await navigator.clipboard.writeText(testo); avviso("Morse copiato: " + testo.slice(0, 60) + (testo.length > 60 ? "…" : ""), 3000); }
+  catch { avviso("Copia non riuscita."); }
+});
 
-function suonaSequenza(seq, partenza) {
-  if (!imp.suono) return;
-  const c = contesto();
-  const osc = c.createOscillator(), gn = c.createGain();
-  osc.frequency.value = 700; gn.gain.value = 0; osc.connect(gn); gn.connect(c.destination);
-  let t = partenza;
-  for (const x of seq) {
-    if (x.acceso) { gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.35, t + 0.004); gn.gain.setValueAtTime(0.35, t + x.durata - 0.004); gn.gain.linearRampToValueAtTime(0, t + x.durata); }
-    t += x.durata;
-  }
-  osc.start(partenza); osc.stop(t + 0.05);
-  tx.osc = osc;
+// Schermo acceso mentre si suona o si guida (se il telefono lo permette).
+async function schermoAcceso(si) {
+  try {
+    if (si && !tx.wake && navigator.wakeLock) tx.wake = await navigator.wakeLock.request("screen");
+    if (!si && tx.wake) { await tx.wake.release(); tx.wake = null; }
+  } catch { tx.wake = null; }
 }
 function vibraSequenza(seq) {
   if (!imp.vibra || !navigator.vibrate) return;
   const p = []; let attesa = 0;
-  for (const x of seq) {
-    if (x.acceso) { p.push(Math.round(attesa * 1000), Math.round(x.durata * 1000)); attesa = 0; } else attesa += x.durata;
-  }
+  for (const x of seq) { if (x.acceso) { p.push(Math.round(attesa * 1000), Math.round(x.durata * 1000)); attesa = 0; } else attesa += x.durata; }
   navigator.vibrate(p.length ? [0, ...p.slice(1)] : 0);
+}
+function aggiornaBottoni() {
+  $("tx-guida").textContent = tx.modo === "guida" ? "❚❚ PAUSA" : "▶ A RITMO";
+  $("tx-suona").textContent = tx.modo === "suona" ? "■ FERMA" : "▶ SUONA";
+  $("tx-prova").textContent = tx.prova ? "■ FERMA IL TONO" : "TONO DI PROVA";
 }
 function fermaTx() {
   cancelAnimationFrame(tx.raf);
-  try { tx.osc?.stop(); } catch { /* già fermo */ }
-  tx.osc = null; navigator.vibrate?.(0);
-  tx.modo = null; $("tx-lampada").classList.remove("acceso");
-  $("tx-via").textContent = "▶ GUIDA";
+  try { tx.suono?.osc.stop(); } catch { /* già fermo */ }
+  tx.suono = null; navigator.vibrate?.(0);
+  tx.modo = null; $("tx-lampada").classList.remove("acceso", "attesa");
+  schermoAcceso(false); aggiornaBottoni();
 }
-function guida() {
+// Suona (o guida) dalla lettera tx.i fino in fondo; visualizza al ritmo dell'audio.
+function avvia(modo) {
   if (!tx.lettere.length) { avviso("Scrivi prima il messaggio."); return; }
-  fermaTx();
+  fermaTx(); fermaProva();
   const c = contesto();
-  // Si parte dalla lettera mostrata (per riprendere dopo uno stop).
-  const daSegno = tx.lettere[tx.i] ?? 0;
-  const seq = tempi(tx.segni.slice(daSegno), imp.ppmTx).map(x => ({...x, indice: x.indice + daSegno}));
-  tx.seq = seq; tx.modo = "guida"; tx.t0 = c.currentTime + 0.6;
-  suonaSequenza(seq, tx.t0);
-  setTimeout(() => { if (tx.modo === "guida") vibraSequenza(seq); }, 600);
-  $("tx-via").textContent = "❚❚ PAUSA";
+  const da = modo === "suona" ? 0 : (tx.lettere[tx.i] ?? 0);
+  if (modo === "suona") tx.i = 0;
+  const seq = tempi(tx.invio.slice(da), imp.ppmTx).map(x => ({...x, indice: x.indice + da}));
+  const attesa = modo === "suona" ? imp.attesaTx : 0.6;
+  tx.modo = modo; tx.t0 = c.currentTime + attesa + 0.1;
+  if (modo === "suona" || imp.suono) tx.suono = pianifica(c, seq, tx.t0, {f: modo === "suona" ? imp.tonoTx : 700, volume: modo === "suona" ? 0.9 : 0.35});
+  if (modo === "guida") setTimeout(() => { if (tx.modo === "guida") vibraSequenza(seq); }, attesa * 1000);
+  schermoAcceso(true); aggiornaBottoni();
+  tx.ultimo = -1;
   const passo = () => {
-    if (tx.modo !== "guida") return;
+    if (tx.modo !== modo) return;
     const t = c.currentTime - tx.t0;
-    if (t < 0) { $("tx-dove").textContent = "pronti…"; tx.raf = requestAnimationFrame(passo); return; }
+    if (t < 0) {
+      $("tx-lampada").classList.add("attesa");
+      $("tx-lettera").textContent = modo === "suona" && attesa >= 1 ? Math.ceil(-t) : "…";
+      $("tx-codice").textContent = "";
+      $("tx-dove").textContent = modo === "suona" ? "premi il PTT della radio" : "pronti";
+      tx.raf = requestAnimationFrame(passo); return;
+    }
+    $("tx-lampada").classList.remove("attesa");
     let acc = 0, j = 0;
     for (; j < seq.length; j++) { if (t < acc + seq[j].durata) break; acc += seq[j].durata; }
-    if (j >= seq.length) { fermaTx(); tx.i = 0; mostraLettera(-1); disegnaMessaggio(); avviso("Messaggio finito.", 2500); return; }
+    if (j >= seq.length) { fermaTx(); tx.i = 0; mostraLettera(-1); avviso(modo === "suona" ? "Messaggio suonato. Puoi lasciare il PTT." : "Messaggio finito.", 3000); return; }
     const x = seq[j];
     $("tx-lampada").classList.toggle("acceso", x.acceso);
-    // Quanti elementi della lettera sono già passati.
     let fatti = 0; for (let q = j - 1; q >= 0 && seq[q].indice === x.indice; q--) if (seq[q].acceso) fatti++;
-    if (tx.ultimoIndice !== x.indice) { tx.ultimoIndice = x.indice; tx.i = tx.lettere.indexOf(x.indice); disegnaMessaggio(x.indice); }
+    if (tx.ultimo !== x.indice) { tx.ultimo = x.indice; tx.i = Math.max(0, tx.lettere.indexOf(x.indice)); evidenzia(x.indice); }
     mostraLettera(x.indice, fatti);
     tx.raf = requestAnimationFrame(passo);
   };
-  tx.ultimoIndice = -1;
   tx.raf = requestAnimationFrame(passo);
 }
-$("tx-via").addEventListener("click", () => {
-  if (tx.modo === "guida") { fermaTx(); mostraLettera(tx.lettere[tx.i], 0); return; }
-  guida();
+$("tx-guida").addEventListener("click", () => {
+  if (tx.modo === "guida") { fermaTx(); mostraLettera(tx.lettere[tx.i], 0); evidenzia(tx.lettere[tx.i]); return; }
+  avvia("guida");
 });
-function letteraSingola(passoAvanti) {
-  if (!tx.lettere.length) { avviso("Scrivi prima il messaggio."); return; }
-  const eraGuida = tx.modo === "guida";
+$("tx-suona").addEventListener("click", () => { if (tx.modo === "suona") { fermaTx(); mostraLettera(-1); return; } avvia("suona"); });
+function fermaProva() { if (!tx.prova) return; try { tx.prova.osc.stop(); } catch { /* già fermo */ } tx.prova = null; aggiornaBottoni(); }
+$("tx-prova").addEventListener("click", () => {
+  if (tx.prova) { fermaProva(); return; }
   fermaTx();
-  if (tx.modo === null && passoAvanti !== 0 && !eraGuida && tx.mostrata) tx.i = Math.max(0, Math.min(tx.lettere.length - 1, tx.i + passoAvanti));
+  tx.prova = tonoFisso(contesto(), {f: imp.tonoTx, volume: 0.9, durata: 5});
+  tx.prova.osc.onended = () => { tx.prova = null; aggiornaBottoni(); };
+  aggiornaBottoni();
+});
+// Una lettera alla volta: la mostra, la suona una volta (se il suono è acceso) e aspetta.
+function letteraSingola(spostamento) {
+  if (!tx.lettere.length) { avviso("Scrivi prima il messaggio."); return; }
+  fermaTx(); fermaProva();
+  if (tx.mostrata && spostamento) tx.i = Math.max(0, Math.min(tx.lettere.length - 1, tx.i + spostamento));
   tx.mostrata = true;
   const k = tx.lettere[tx.i];
-  mostraLettera(k); disegnaMessaggio(k);
-  const seq = tempi([tx.segni[k]], imp.ppmTx);
+  evidenzia(k); mostraLettera(k);
+  const seq = tempi([tx.invio[k]], imp.ppmTx);
   const c = contesto(), t0 = c.currentTime + 0.05;
-  suonaSequenza(seq, t0); vibraSequenza(seq);
-  // Lampada al ritmo della lettera.
+  if (imp.suono) tx.suono = pianifica(c, seq, t0, {f: 700, volume: 0.35});
+  vibraSequenza(seq);
   tx.modo = "lettera";
-  const fine = t0 + seq.reduce((a, x) => a + x.durata, 0);
+  const fine = t0 + durataTotale(seq);
   const passo = () => {
     if (tx.modo !== "lettera") return;
     const t = c.currentTime - t0;
     let acc = 0, j = 0; for (; j < seq.length; j++) { if (t < acc + seq[j].durata) break; acc += seq[j].durata; }
     $("tx-lampada").classList.toggle("acceso", t >= 0 && j < seq.length && seq[j].acceso);
-    if (c.currentTime < fine) tx.raf = requestAnimationFrame(passo); else { $("tx-lampada").classList.remove("acceso"); tx.modo = null; }
+    if (c.currentTime < fine) tx.raf = requestAnimationFrame(passo);
+    else { $("tx-lampada").classList.remove("acceso"); tx.modo = null; tx.suono = null; }
   };
   tx.raf = requestAnimationFrame(passo);
   if (tx.i === tx.lettere.length - 1) $("tx-dove").textContent += " · ultima";
 }
 $("tx-avanti").addEventListener("click", () => letteraSingola(+1));
 $("tx-indietro").addEventListener("click", () => letteraSingola(-1));
-$("tx-stop").addEventListener("click", () => { fermaTx(); tx.i = 0; tx.mostrata = false; mostraLettera(-1); disegnaMessaggio(); });
+$("tx-stop").addEventListener("click", () => { fermaTx(); fermaProva(); tx.i = 0; tx.mostrata = false; mostraLettera(-1); });
 
 // ---------- esercizio: batti il tasto ----------
-const es = {int: null, timer: 0, giu: false, ultimo: 0, osc: null, gn: null, letto: ""};
+const es = {int: null, giu: false, ultimo: 0, osc: null, gn: null, letto: "", chip: [], suono: null};
 function mostraEs(nome) {
   imp.esModo = nome; salvaImp();
   document.querySelectorAll("[data-es]").forEach(b => b.classList.toggle("attiva", b.dataset.es === nome));
   $("es-tasto").hidden = nome !== "tasto"; $("es-ascolto").hidden = nome !== "ascolto";
 }
 document.querySelectorAll("[data-es]").forEach(b => b.addEventListener("click", () => mostraEs(b.dataset.es)));
-function aiutoFrase() {
-  const segni = inMorse($("es-frase").value);
-  $("es-aiuto").textContent = segni.length ? segni.map(x => x.spazio ? "  /  " : `${x.testo} ${simboli(x.codice).join("")}`).join("   ") : "Scrivi la frase da battere.";
-}
+function aiutoFrase() { disegnaChip($("es-aiuto"), inMorse($("es-frase").value), es.chip); }
 function ricominciaEs() {
   es.int = nuovoInterprete({punto: 1.2 / 10, minimo: 8});
   es.letto = ""; $("es-letto").textContent = ""; $("es-esito").innerHTML = "";
@@ -489,25 +536,28 @@ function passoTasto() {
   if (dt <= 0) return;
   es.ultimo = ora;
   es.int.avanza(es.giu, dt);
-  const t = es.int.prendi();
-  for (const c of es.int.correzioni()) es.letto = es.letto.slice(0, es.letto.length - c.togli) + c.metti;
-  if (t) { es.letto += t; $("es-letto").textContent = es.letto; valutaEs(); }
+  const r = es.int.prendi();
+  if (r.togli || r.metti) { es.letto = applicaSicuro(es.letto, r); $("es-letto").textContent = es.letto; valutaEs(); }
 }
-function valutaEs() {
-  const atteso = normalizza($("es-frase").value);
-  if (!atteso) return;
-  // Si confronta con il pezzo di frase battuto finora (lettere uguali in numero), il resto deve ancora venire.
-  const battuto = es.letto.replace(/\s+/g, " ").trim();
-  const r = confronta(atteso.slice(0, Math.min(atteso.length, battuto.length)), battuto);
-  const box = $("es-esito"); box.innerHTML = "";
+function coloraConfronto(box, r, mostraAtteso) {
+  box.innerHTML = "";
   for (const p of r.passi) {
     const sp = document.createElement("span");
     sp.className = p.tipo.replace(" ", "-");
-    sp.textContent = p.tipo === "mancante" ? (p.atteso === " " ? " " : "_") : p.scritto || p.atteso;
+    sp.textContent = p.tipo === "mancante" ? (p.atteso === " " ? " " : mostraAtteso ? p.atteso : "_") : (p.scritto || p.atteso);
     box.append(sp);
   }
+}
+function valutaEs() {
+  const atteso = normalizza($("es-frase").value).replace(/<(SK|AR|BT|KN)>/g, m => ({"<AR>": "+", "<BT>": "=", "<KN>": "("}[m] || m));
+  if (!atteso) return;
+  // Si confronta con il pezzo di frase battuto finora; il resto deve ancora venire.
+  const battuto = es.letto.replace(/\s+/g, " ").trim();
+  const pezzo = atteso.slice(0, Math.min(atteso.length, battuto.length));
+  const r = confronta(pezzo, battuto);
+  const box = $("es-esito"); coloraConfronto(box, r, false);
   const sm = document.createElement("small");
-  const finita = battuto.length >= atteso.length;
+  const finita = battuto.replace(/\s/g, "").length >= atteso.replace(/\s/g, "").length;
   sm.textContent = `${r.giuste} giuste su ${r.lettere}${finita ? " · frase finita" : ""} · la tua velocità: ${Math.round(1.2 / es.int.punto)} ppm`;
   box.append(sm);
 }
@@ -518,7 +568,6 @@ function tastoGiu(e) {
   const c = contesto();
   if (!es.osc) { es.osc = c.createOscillator(); es.gn = c.createGain(); es.osc.frequency.value = 700; es.gn.gain.value = 0; es.osc.connect(es.gn); es.gn.connect(c.destination); es.osc.start(); }
   es.gn.gain.setTargetAtTime(0.35, c.currentTime, 0.003);
-  navigator.vibrate?.(0);
 }
 function tastoSu(e) {
   e?.preventDefault?.();
@@ -530,53 +579,69 @@ const tb = $("es-tasto-btn");
 tb.addEventListener("pointerdown", e => { tb.setPointerCapture?.(e.pointerId); tastoGiu(e); });
 tb.addEventListener("pointerup", tastoSu); tb.addEventListener("pointercancel", tastoSu); tb.addEventListener("lostpointercapture", tastoSu);
 tb.addEventListener("contextmenu", e => e.preventDefault());
-addEventListener("keydown", e => { if (e.code === "Space" && !e.repeat && !$("cw-esercizio").hidden && imp.esModo === "tasto" && document.activeElement?.tagName !== "INPUT") tastoGiu(e); });
+const inEsercizioTasto = () => !$("cw-esercizio").hidden && imp.esModo === "tasto" && imp.scheda === "cw";
+addEventListener("keydown", e => { if (e.code === "Space" && !e.repeat && inEsercizioTasto() && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) tastoGiu(e); });
 addEventListener("keyup", e => { if (e.code === "Space" && es.giu) tastoSu(e); });
 es.ultimo = performance.now();
-setInterval(() => { if (!$("cw-esercizio").hidden) passoTasto(); else es.ultimo = performance.now(); }, 20);
-$("es-frase").value = FRASI[0];
-$("es-frase").addEventListener("input", () => { aiutoFrase(); valutaEs(); });
-$("es-nuova").addEventListener("click", () => { const i = (FRASI.indexOf(normalizza($("es-frase").value)) + 1) % FRASI.length; $("es-frase").value = FRASI[i]; aiutoFrase(); ricominciaEs(); });
+setInterval(() => { if (inEsercizioTasto()) passoTasto(); else es.ultimo = performance.now(); }, 20);
+$("es-frase").value = imp.esFrase || FRASI[0];
+$("es-frase").addEventListener("input", () => { imp.esFrase = $("es-frase").value; salvaImp(); aiutoFrase(); valutaEs(); });
+$("es-nuova").addEventListener("click", () => {
+  const i = (FRASI.indexOf(normalizza($("es-frase").value)) + 1) % FRASI.length;
+  $("es-frase").value = imp.esFrase = FRASI[i]; salvaImp(); aiutoFrase(); ricominciaEs();
+});
 $("es-ricomincia").addEventListener("click", ricominciaEs);
+$("es-senti").addEventListener("click", () => {
+  const seq = tempi(inMorse($("es-frase").value), imp.esPpm);
+  if (!seq.length) return;
+  try { es.suono?.osc.stop(); } catch { /* già fermo */ }
+  es.suono = pianifica(contesto(), seq, contesto().currentTime + 0.2, {f: 700, volume: 0.35});
+});
 
-// ---------- esercizio: ascolto (Koch) ----------
+// ---------- esercizio: ascolto ----------
 let esGruppo = "";
 function mostraLivello() {
   $("es-livello").value = imp.esLivello; $("es-livello-v").textContent = imp.esLivello;
   $("es-set").textContent = KOCH.slice(0, imp.esLivello).split("").join(" ");
+  const frasi = imp.esTipo === "frasi";
+  $("es-riga-livello").hidden = $("es-riga-set").hidden = frasi;
 }
+$("es-tipo").value = imp.esTipo;
+$("es-tipo").addEventListener("change", e => { imp.esTipo = e.target.value; esGruppo = ""; salvaImp(); mostraLivello(); });
 $("es-livello").addEventListener("input", e => { imp.esLivello = +e.target.value; imp.esGiuste = imp.esTotali = 0; salvaImp(); mostraLivello(); });
-$("es-ppm").value = imp.esPpm; $("es-ppm-v").textContent = imp.esPpm + " ppm"; $("es-pause").checked = imp.esPause;
-$("es-ppm").addEventListener("input", e => { imp.esPpm = +e.target.value; $("es-ppm-v").textContent = imp.esPpm + " ppm"; salvaImp(); });
+$("es-ppm").value = String(imp.esPpm); $("es-pause").checked = imp.esPause;
+$("es-ppm").addEventListener("change", e => { imp.esPpm = +e.target.value; salvaImp(); });
 $("es-pause").addEventListener("change", e => { imp.esPause = e.target.checked; salvaImp(); });
 function suonaGruppo() {
   if (!esGruppo) return;
   const seq = tempi(inMorse(esGruppo), imp.esPpm, imp.esPause ? Math.min(8, imp.esPpm) : imp.esPpm);
-  const suono = imp.suono; imp.suono = true;
-  suonaSequenza(seq, contesto().currentTime + 0.3);
-  imp.suono = suono;
+  try { es.suono?.osc.stop(); } catch { /* già fermo */ }
+  es.suono = pianifica(contesto(), seq, contesto().currentTime + 0.3, {f: 700, volume: 0.35});
 }
 $("es-suona").addEventListener("click", () => {
-  esGruppo = gruppo(imp.esLivello, 5); suonaGruppo();
+  esGruppo = imp.esTipo === "frasi" ? FRASI[Math.floor(Math.random() * FRASI.length)].replace(/ <SK>/, "") : gruppo(imp.esLivello, 5);
+  suonaGruppo();
   $("es-risposta").value = ""; $("es-risultato").innerHTML = ""; $("es-risposta").focus({preventScroll: true});
 });
 $("es-ripeti").addEventListener("click", suonaGruppo);
 function controllaAscolto() {
-  if (!esGruppo) { avviso("Tocca prima ▶ NUOVO GRUPPO."); return; }
+  if (!esGruppo) { avviso("Tocca prima ▶ NUOVO."); return; }
   const r = confronta(esGruppo, $("es-risposta").value);
-  imp.esGiuste += r.giuste; imp.esTotali += r.lettere;
-  const box = $("es-risultato"); box.innerHTML = "";
-  for (const p of r.passi) { const sp = document.createElement("span"); sp.className = p.tipo.replace(" ", "-"); sp.textContent = p.atteso || p.scritto; box.append(sp); }
-  const pc = Math.round(100 * imp.esGiuste / imp.esTotali);
+  const box = $("es-risultato"); coloraConfronto(box, r, true);
   const sm = document.createElement("small");
-  sm.textContent = `Era: ${esGruppo}. Finora ${imp.esGiuste} su ${imp.esTotali} (${pc}%) con ${imp.esLivello} lettere.`;
-  if (imp.esTotali >= 20 && pc >= 90 && imp.esLivello < KOCH.length) {
-    imp.esLivello++; imp.esGiuste = imp.esTotali = 0; mostraLivello();
-    sm.textContent += ` Bravo: aggiunta la lettera ${KOCH[imp.esLivello - 1]} (${simboli(MORSE_DI(KOCH[imp.esLivello - 1])).join("")}).`;
+  if (imp.esTipo === "frasi") sm.textContent = `Era: ${esGruppo}. ${r.giuste} lettere giuste su ${r.lettere}.`;
+  else {
+    imp.esGiuste += r.giuste; imp.esTotali += r.lettere;
+    const pc = Math.round(100 * imp.esGiuste / imp.esTotali);
+    sm.textContent = `Era: ${esGruppo}. Finora ${imp.esGiuste} su ${imp.esTotali} (${pc}%) con ${imp.esLivello} lettere.`;
+    if (imp.esTotali >= 20 && pc >= 90 && imp.esLivello < KOCH.length) {
+      imp.esLivello++; imp.esGiuste = imp.esTotali = 0; mostraLivello();
+      const nuova = KOCH[imp.esLivello - 1];
+      sm.textContent += ` Bravo: aggiunta la lettera ${nuova} (${simboli(MORSE[nuova])}).`;
+    }
   }
   box.append(sm); salvaImp();
 }
-const MORSE_DI = ch => (inMorse(ch)[0] || {codice: ""}).codice;
 $("es-controlla").addEventListener("click", controllaAscolto);
 $("es-risposta").addEventListener("keydown", e => { if (e.key === "Enter") controllaAscolto(); });
 

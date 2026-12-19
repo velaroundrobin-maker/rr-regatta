@@ -5,6 +5,13 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.2 (19/12/2026) — CW rifatto e provato a tappeto
+
+- **Ricezione CW** riscritta: legge una macchina e una mano umana. Separa da sé punti e linee (anche linee corte 1:2,3 o lunghe 1:4,5, segni pesanti) e le pause dentro la lettera, fra lettere e fra parole (anche le pause allungate degli esercizi, Farnsworth); all'inizio di ogni trasmissione rilegge tutto e corregge; riunisce le lettere spezzate da un'esitazione; ignora le portanti lunghe (sintonia). Il tono si vede 250 ms prima, così il primo segno non si perde. Soglia fra «segnale» e «fondo» che segue l'evanescenza. Tocco sulla cascata = aggancio della stazione più vicina, poi seguita entro ±50 Hz; un'altra stazione più forte non porta via l'aggancio.
+- **Banco di prova** (radio/test/scenari-cw.mjs): 21 situazioni, macchina da 5 a 40 ppm, Farnsworth 18/8 e 20/5, mani esperta, media, principiante, lettera per lettera, accelerazioni, segnale a 0 dB su 2,5 kHz, evanescenza di 15 dB, deriva di 60 Hz, un'altra stazione a 150 Hz. Lettere giuste: 100% in 18 casi, 99% con evanescenza e con l'altra stazione, 96% con esitazioni dentro le lettere.
+- **Trasmetti**: traduzione in Morse lettera per lettera (●▬), con i caratteri che il Morse non ha segnalati; «Copia il Morse»; due modi per batterlo a mano (A RITMO, LETTERA con avviso di nuova parola) e **SUONA**: il telefono suona il messaggio come una macchina (tono 500-1.000 Hz, attesa per il PTT, tono di prova per regolare il livello), schermo acceso finché suona. Il suono del telefono è stato registrato e riletto dal decodificatore: identico al testo.
+- **Esercizio**: «Batti il tasto» con lo stesso interprete della ricezione, «Senti la frase»; «Ascolto» di gruppi Koch o di frasi, a velocità scelta.
+
 ## Versione 0.1
 
 - **CW · Ricevi**: tono trovato da solo (300-1.200 Hz) o scelto toccando la cascata; velocità che si adatta da sola (5-50 ppm) alla mano di chi trasmette, anche irregolare; pause giudicate rispetto a quelle di chi trasmette; lettere spezzate da un'esitazione riunite; · per le lettere non riconosciute; soglia regolabile contro il rumore.

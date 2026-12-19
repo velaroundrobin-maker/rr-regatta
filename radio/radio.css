@@ -59,6 +59,7 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .campi.quattro{grid-template-columns:1fr 1fr;margin-top:8px}
 .campi label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:var(--grigio)}
 .campi input,.campi select{width:100%;font-size:17px;font-weight:800;color:var(--bianco);text-transform:uppercase}
+.campi select{text-transform:none}
 .pronti{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .pronti button{min-height:44px;font-size:14px;padding:4px 6px}
 .etichetta-testo{display:block;font-size:13px;font-weight:700;color:var(--grigio);margin:4px 0 3px}
@@ -93,3 +94,19 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .esito .mancante{color:var(--rosso);text-decoration:underline}
 .esito small{display:block;font:700 14px/1.4 system-ui,sans-serif;color:var(--grigio)}
 .risposta{width:100%;margin-top:8px;font-size:22px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
+.riga-titolo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.riga-titolo .titoletto{margin:14px 0 6px}
+.piccolo{min-height:36px;padding:4px 10px;font-size:13px}
+.largo{width:100%;margin-top:8px;min-height:52px;font-size:17px}
+.avviso-testo{color:#fff;border-left:4px solid var(--rosso);padding-left:8px}
+.traduzione{display:flex;flex-wrap:wrap;gap:10px 18px;padding:8px;background:#000;border:1px solid var(--linea);border-radius:10px;max-height:30vh;overflow:auto}
+.traduzione .parola{display:flex;flex-wrap:wrap;gap:4px}
+.traduzione .segno{display:flex;flex-direction:column;align-items:center;min-width:30px;padding:2px 4px;border-radius:6px;border:1px solid #2a2a2a}
+.traduzione .segno b{font:900 20px/1.1 system-ui,sans-serif}
+.traduzione .segno i{font:900 13px/1.2 ui-monospace,monospace;font-style:normal;letter-spacing:1px;white-space:nowrap}
+.traduzione .segno.ora{background:var(--rosso);border-color:var(--rosso)}
+.traduzione .segno.fatto{opacity:.35}
+.traduzione.piccola .segno b{font-size:16px}
+.traduzione.piccola .segno i{font-size:12px}
+.traduzione .vuoto{color:var(--grigio);font-size:14px}
+.lampada.attesa{border-color:var(--rosso)}

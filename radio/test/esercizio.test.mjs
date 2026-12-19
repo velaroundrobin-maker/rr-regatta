@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {gruppo, confronta, casuale, KOCH} from "../js/esercizio.mjs";
-import {nuovoInterprete, inMorse, tempi} from "../js/morse.mjs";
+import {nuovoInterprete, inMorse, tempi, applica} from "../js/morse.mjs";
 
 test("gruppo: solo lettere del livello", () => {
   const g = gruppo(4, 50, casuale(3));
@@ -25,10 +25,10 @@ test("tasto sullo schermo: mano lenta e irregolare", () => {
   for (const x of seq) {
     let resto = Math.round(x.durata * 1000 * (1 + 0.35 * (2 * rnd() - 1)));
     while (resto > 0) { const dt = Math.min(resto, 10 + Math.floor(rnd() * 10)); int.avanza(x.acceso, dt); resto -= dt; }
-    testo += int.prendi();
+    testo = applica(testo, int.prendi());
   }
   for (let i = 0; i < 300; i++) int.avanza(false, 20);
-  testo += int.prendi();
+  testo = applica(testo, int.prendi());
   const r = confronta("TUTTO BENE A BORDO QRX 60 MIN", testo);
   assert.ok(r.percento >= 85, testo + " → " + r.percento + "%");
 });

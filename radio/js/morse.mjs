@@ -7,11 +7,15 @@ export const MORSE = {
   U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..",
   0: "-----", 1: ".----", 2: "..---", 3: "...--", 4: "....-", 5: ".....", 6: "-....", 7: "--...", 8: "---..", 9: "----.",
   ".": ".-.-.-", ",": "--..--", "?": "..--..", "/": "-..-.", "=": "-...-", "+": ".-.-.", "-": "-....-",
-  "(": "-.--.", ")": "-.--.-", ":": "---...", "'": ".----.", "\"": ".-..-.", "@": ".--.-.", "!": "-.-.--"
+  "(": "-.--.", ")": "-.--.-", ":": "---...", "'": ".----.", "\"": ".-..-.", "@": ".--.-.", "!": "-.-.--",
+  ";": "-.-.-.", "_": "..--.-", "$": "...-..-", "&": ".-..."
 };
 // Segni di procedura: si scrivono fra < >, si trasmettono senza pausa fra le lettere.
 export const PROSEGNI = {"<SK>": "...-.-", "<AR>": ".-.-.", "<BT>": "-...-", "<KN>": "-.--.", "<AS>": ".-...", "<SOS>": "...---...", "<HH>": "........"};
-const INVERSO = Object.fromEntries([...Object.entries(MORSE), ["<SK>", "...-.-"], ["<AS>", ".-..."], ["<HH>", "........"], ["<SOS>", "...---..."]].map(([k, v]) => [v, k]));
+// Per la ricezione: anche i segni che non si scrivono da tastiera (lettere straniere, segni di procedura).
+const INVERSO = Object.fromEntries([...Object.entries(MORSE), ["<SK>", "...-.-"], ["<AS>", ".-..."], ["<HH>", "........"], ["<SOS>", "...---..."],
+  ["<SN>", "...-."], ["<KA>", "-.-.-"], ["À", ".--.-"], ["Ä", ".-.-"], ["É", "..-.."], ["Ö", "---."], ["Ü", "..--"], ["CH", "----"], ["Ñ", "--.--"]].map(([k, v]) => [v, k]));
+export const decodificaCodice = codice => INVERSO[codice];
 
 // Lettere accentate e caratteri che il Morse non ha: à → A, è → E, ecc.
 export function normalizza(testo) {
@@ -84,87 +88,195 @@ export function generaCw(testo, {fs = 48000, f = 700, ppm = 18, ampiezza = 0.5, 
   return out;
 }
 
-// Interprete dei tempi: riceve acceso/spento millisecondo per millisecondo (dal tono della radio
-// o dal tasto sullo schermo) e ne ricava punti, linee, lettere e parole. Non usa una velocità fissa:
-// misura i punti e le linee di chi trasmette e le sue pause, e si adatta anche a una mano incerta.
-export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto} = {}) {
-  let punto = p0, acceso = false, durata = 0, candidato = 0, codice = "", spazioMesso = true, ultimoCodice = "";
+
+// Caratteri che il Morse non ha (dopo aver tolto gli accenti): si segnalano a chi scrive.
+export function nonTrasmissibili(testo) {
+  const t = normalizza(testo).replace(/<(SK|AR|BT|KN|AS|SOS|HH)>/g, "");
+  return [...new Set([...t].filter(c => c !== " " && !MORSE[c]))];
+}
+
+const DUBBIO = "·";
+const lettera = codice => INVERSO[codice] ?? DUBBIO;
+const media = a => a.reduce((x, y) => x + y, 0) / a.length;
+const limita = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// Due gruppi (k-medie in scala logaritmica): null se i valori non si separano almeno di «rapporto».
+// Due gruppi in scala logaritmica, col metodo di Otsu: si prova ogni confine possibile e si tiene quello
+// che separa meglio i due gruppi (risultato stabile, non dipende da come si parte). Null se i gruppi
+// non si separano almeno di «rapporto», se uno ha meno di «minimo» valori o se il gruppo alto
+// supera la quota «maxAlti» (le pause fra parole sono meno di quelle fra lettere).
+function dueGruppi(lg, rapporto, minimo = lg.length >= 8 ? 2 : 1, maxAlti = 1) {
+  const n = lg.length;
+  if (n < 2) return null;
+  const v = [...lg].sort((x, y) => x - y);
+  const tot = v.reduce((x, y) => x + y, 0);
+  let meglio = null, somma = 0;
+  for (let k = 1; k < n; k++) {
+    somma += v[k - 1];
+    if (k < minimo || n - k < minimo || (n - k) / n > maxAlti) continue;
+    if (v[k] - v[k - 1] <= 0) continue;
+    const a = somma / k, b = (tot - somma) / (n - k);
+    const tra = k * (n - k) * (b - a) ** 2;
+    if (!meglio || tra > meglio.tra) meglio = {tra, k, a, b};
+  }
+  if (!meglio || meglio.b - meglio.a < Math.log(rapporto)) return null;
+  const basse = v.slice(0, meglio.k), alte = v.slice(meglio.k);
+  // Rifinitura con una miscela di due gaussiane (EM): il confine è dove i due gruppi, con la loro
+  // larghezza e il loro numero, diventano ugualmente probabili.
+  const sd = (x, m) => Math.max(0.04, Math.sqrt(media(x.map(y => (y - m) ** 2))) || 0.04);
+  let m1 = meglio.a, m2 = meglio.b, s1 = sd(basse, m1), s2 = sd(alte, m2), w1 = basse.length / n;
+  // Logaritmo della densità (niente numeri che svaniscono quando i gruppi sono molto stretti).
+  const ld = (x, w, m, s) => Math.log(w) - Math.log(s) - 0.5 * ((x - m) / s) ** 2;
+  for (let it = 0; it < 25; it++) {
+    let r1 = 0, a1 = 0, q1 = 0, a2 = 0, q2 = 0;
+    const resp = v.map(x => 1 / (1 + Math.exp(ld(x, 1 - w1, m2, s2) - ld(x, w1, m1, s1))));
+    v.forEach((x, i) => { r1 += resp[i]; a1 += resp[i] * x; a2 += (1 - resp[i]) * x; });
+    const r2 = n - r1;
+    if (r1 < 0.5 || r2 < 0.5) break;
+    const n1 = a1 / r1, n2 = a2 / r2;
+    v.forEach((x, i) => { q1 += resp[i] * (x - n1) ** 2; q2 += (1 - resp[i]) * (x - n2) ** 2; });
+    m1 = n1; m2 = n2; s1 = Math.max(0.04, Math.sqrt(q1 / r1)); s2 = Math.max(0.04, Math.sqrt(q2 / r2)); w1 = limita(r1 / n, 0.02, 0.98);
+  }
+  let lo = m1, hi = m2;
+  if (hi - lo < Math.log(rapporto) * 0.7) { lo = meglio.a; hi = meglio.b; m1 = lo; m2 = hi; }
+  for (let it = 0; it < 40; it++) { const x = (lo + hi) / 2; if (ld(x, w1, m1, s1) > ld(x, 1 - w1, m2, s2)) lo = x; else hi = x; }
+  let confine = (lo + hi) / 2;
+  if (!Number.isFinite(confine) || !Number.isFinite(m1) || !Number.isFinite(m2)) { m1 = meglio.a; m2 = meglio.b; confine = (m1 + m2) / 2; }
+  // Il confine resta nella fascia centrale fra i due gruppi (un gruppo molto largo non lo trascina
+  // addosso all'altro).
+  confine = limita(confine, m1 + 0.35 * (m2 - m1), m1 + 0.65 * (m2 - m1));
+  return {a: m1, b: m2, confine, nBasse: basse.length, nAlte: alte.length};
+}
+
+// Interprete dei tempi: riceve acceso/spento (dal tono della radio o dal tasto sullo schermo) e ne ricava
+// punti, linee, lettere e parole. Nessuna velocità fissa: separa da sé le durate dei segni (punti e linee)
+// e delle pause (dentro la lettera, fra lettere, fra parole) di chi trasmette, macchina o mano umana.
+// All'inizio di ogni trasmissione, finché la mano non è conosciuta, rilegge tutto da capo e corregge.
+// L'uscita è a correzioni: prendi() → {togli: caratteri da togliere in fondo, metti: testo da aggiungere}.
+export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto, ricalcoloIniziale = 40} = {}) {
+  let punto = p0, sogliaLinea = 2 * p0;      // secondi
   let sogliaLettera = 2.2, sogliaParola = 5; // in punti
-  const durateAccese = [], pause = [], correzioni = [];
-  let testo = "";
-  const DUBBIO = "·";
-  const media = a => a.reduce((x, y) => x + y, 0) / a.length;
+  let acceso = false, durata = 0, candidato = 0;
+  let codice = "", ultimoCodice = "", spazioMesso = true;
+  const accese = [], pause = [];
+  let uscita = "", base = 0, consegnato = 0, sporco = 0; // indici assoluti nel testo
+  let eventi = [], inizioTx = 0, elementiTx = 0;
+  const lunghezza = () => base + uscita.length;
+
+  function sostituisci(da, t) {
+    const rel = da - base;
+    if (rel < 0) return;
+    const vecchio = uscita.slice(rel);
+    if (vecchio === t) return;
+    let k = 0;
+    while (k < vecchio.length && k < t.length && vecchio[k] === t[k]) k++;
+    uscita = uscita.slice(0, rel + k) + t.slice(k);
+    sporco = Math.min(sporco, da + k);
+  }
+  function impostaPunto(v) {
+    const nuovo = limita(v, 0.02, 0.45);
+    if (Math.abs(nuovo - punto) / punto > 0.01) { punto = nuovo; quandoCambiaPunto?.(punto); } else punto = nuovo;
+  }
+  function stimaSingola() {
+    const c = Math.exp(media(accese.slice(-8).map(Math.log)));
+    impostaPunto(0.6 * punto + 0.4 * (c < sogliaLinea ? c : c / 3));
+    sogliaLinea = 2 * punto;
+  }
+  function aggiornaAccese(sec) {
+    if (sec < 0.35 * Math.min(punto, sogliaLinea / 2) && accese.length >= 4) return; // disturbo, non fa statistica
+    accese.push(sec); if (accese.length > 30) accese.shift();
+    const g = accese.length >= 3 ? dueGruppi(accese.map(Math.log), 1.8) : null;
+    if (!g) { stimaSingola(); return; }
+    const cP = Math.exp(g.a), cL = Math.exp(g.b);
+    sogliaLinea = Math.sqrt(cP * cL);
+    impostaPunto((cP + cL / 3) / 2);
+  }
+  function aggiornaPause(sec) {
+    const g = sec / punto;
+    if (g > 150 || g < 0.2) return;
+    pause.push(g); if (pause.length > 60) pause.shift();
+    if (pause.length < 4) return;
+    const lg = pause.map(Math.log);
+    const d = dueGruppi(lg, 1.6);
+    if (!d) return;
+    sogliaLettera = limita(Math.exp(d.confine), 1.5, 10);
+    // Pause lunghe: la loro mediana è una pausa fra lettere (le pause fra parole sono di meno). Le pause
+    // fra parole sono quelle ben più lunghe (oltre 1,25 volte); il confine sta a metà, in scala logaritmica.
+    const lunghe = pause.filter(x => x >= sogliaLettera);
+    let nuova;
+    if (lunghe.length >= 3) {
+      const cL = mediana(lunghe), alte = lunghe.filter(x => x > 1.25 * cL);
+      const cW = alte.length ? mediana(alte) : 0, r = cL / Math.exp(d.a);
+      if (cW / cL >= 1.4) nuova = limita(Math.sqrt(cL * cW), sogliaLettera * 1.2, 120);
+      // Una sola famiglia di pause lunghe: di solito sono fra lettere; se sono circa 7 volte le pause
+      // interne sono pause fra parole (parole di una lettera sola, come «5 7 9»).
+      else nuova = r >= 5.5 && r <= 11 ? limita(0.6 * cL, sogliaLettera * 1.2, 120) : limita(cL * 1.8, Math.max(5, sogliaLettera * 1.5), 120);
+    }
+    // La soglia delle parole si muove con calma: una pausa strana non la sposta di colpo.
+    if (nuova) sogliaParola = pause.length < 12 ? nuova : Math.exp(0.75 * Math.log(sogliaParola) + 0.25 * Math.log(nuova));
+  }
+  // Rilettura della trasmissione da capo con le soglie di adesso (solo all'inizio).
+  function ricalcola(conSpazio) {
+    let t = "", cod = "", prec = "", dopoSpazio = true;
+    const chiudiLettera = () => {
+      const ch = INVERSO[cod];
+      if (!ch && prec && !dopoSpazio && INVERSO[prec + cod]) { t = t.slice(0, t.length - lettera(prec).length) + INVERSO[prec + cod]; prec += cod; }
+      else { t += ch ?? DUBBIO; prec = cod; }
+      cod = ""; dopoSpazio = false;
+    };
+    for (const e of eventi) {
+      if (e.acceso) { cod += e.sec < sogliaLinea ? "." : "-"; continue; }
+      const g = e.sec / punto;
+      if (cod && g > sogliaLettera) chiudiLettera();
+      if (g > sogliaParola && t && !dopoSpazio) { t += " "; dopoSpazio = true; prec = ""; }
+    }
+    if (cod) chiudiLettera();
+    if (conSpazio && t && !dopoSpazio) t += " ";
+    sostituisci(inizioTx, t);
+  }
+  const iniziale = () => elementiTx <= ricalcoloIniziale && inizioTx >= base;
 
   function emetti() {
     if (!codice) return;
-    const ch = INVERSO[codice];
-    // Una lettera spezzata da un'esitazione dà segni senza senso: se unita alla precedente
-    // forma una lettera vera, si corregge.
-    if (!ch && ultimoCodice && !spazioMesso && INVERSO[ultimoCodice + codice]) {
-      const togli = (INVERSO[ultimoCodice] ?? DUBBIO).length, metti = INVERSO[ultimoCodice + codice];
-      if (testo.length >= togli) testo = testo.slice(0, testo.length - togli) + metti; else correzioni.push({togli, metti});
-      ultimoCodice += codice;
-    } else { testo += ch ?? DUBBIO; ultimoCodice = codice; }
+    if (iniziale()) ricalcola(false);
+    else {
+      const ch = INVERSO[codice];
+      // Lettera spezzata da un'esitazione: se i due pezzi insieme fanno una lettera vera, si riuniscono.
+      if (!ch && ultimoCodice && !spazioMesso && INVERSO[ultimoCodice + codice]) {
+        sostituisci(lunghezza() - lettera(ultimoCodice).length, INVERSO[ultimoCodice + codice]);
+        ultimoCodice += codice;
+      } else { uscita += ch ?? DUBBIO; ultimoCodice = codice; }
+    }
+    if (iniziale()) ultimoCodice = codice;
     codice = ""; spazioMesso = false;
   }
-  function aggiornaPause(sec) {
-    const g = sec / punto; // in punti
-    if (g > 12) return;
-    pause.push(g); if (pause.length > 40) pause.shift();
-    if (pause.length < 8) return;
-    // Due gruppi in scala logaritmica: pause interne alla lettera e pause più lunghe.
-    const lg = pause.map(Math.log);
-    let a = Math.log(1), b = Math.log(3);
-    for (let it = 0; it < 8; it++) {
-      const sep = (a + b) / 2, basse = lg.filter(x => x < sep), alte = lg.filter(x => x >= sep);
-      if (basse.length) a = media(basse);
-      if (alte.length) b = media(alte);
-    }
-    if (b - a > Math.log(1.6)) sogliaLettera = Math.min(3, Math.max(1.6, Math.exp((a + b) / 2)));
-    const lunghe = pause.filter(x => x >= sogliaLettera).map(Math.log);
-    if (lunghe.length >= 6) {
-      let c = Math.log(3), d = Math.log(7);
-      for (let it = 0; it < 8; it++) {
-        const sep = (c + d) / 2, x1 = lunghe.filter(x => x < sep), x2 = lunghe.filter(x => x >= sep);
-        if (x1.length) c = media(x1);
-        if (x2.length) d = media(x2);
-      }
-      sogliaParola = d - c > Math.log(1.5) ? Math.min(7, Math.max(sogliaLettera + 1.2, Math.exp((c + d) / 2))) : Math.max(sogliaParola, sogliaLettera + 1.5);
-    }
+  function spazio() {
+    if (iniziale()) ricalcola(true); else uscita += " ";
+    spazioMesso = true; ultimoCodice = "";
   }
-  function aggiornaPunto(sec) {
-    durateAccese.push(sec); if (durateAccese.length > 24) durateAccese.shift();
-    if (durateAccese.length >= 4) {
-      // Due gruppi (punti e linee) separati a metà, in scala logaritmica, fra le più corte e le più lunghe.
-      const ord = [...durateAccese].sort((a, b) => a - b);
-      const corta = ord[Math.floor(ord.length * 0.1)], lunga = ord[Math.floor(ord.length * 0.9)];
-      if (lunga > 2 * corta) {
-        const sep = Math.sqrt(corta * lunga);
-        const stima = (media(ord.filter(x => x < sep)) + media(ord.filter(x => x >= sep)) / 3) / 2;
-        punto = 0.7 * punto + 0.3 * stima;
-      } else if (corta < punto * 0.6 || corta > punto * 1.8) {
-        // Tutti uguali (solo punti o solo linee): ci si sposta verso il valore più plausibile.
-        punto = 0.7 * punto + 0.3 * (corta > punto * 1.8 ? corta / 3 : corta);
-      }
-    }
-    punto = Math.min(1.2 / 5, Math.max(1.2 / 50, punto));
-    quandoCambiaPunto?.(punto);
-  }
-  // Fine di un tratto acceso o spento lungo «ms».
   function chiudi(eraAcceso, ms) {
+    if (ms <= 0) return; // all'avvio non c'è una pausa prima del primo segno
     const sec = ms / 1000;
     if (eraAcceso) {
-      aggiornaPunto(sec);
-      codice += sec < 2 * punto ? "." : "-";
-      if (codice.length > 9) codice = "";
-    } else if (codice || sec < 12 * punto) aggiornaPause(sec);
+      // Più di due secondi acceso non è Morse (una portante, una sintonia): non si conta.
+      if (sec > 2) { codice = ""; return; }
+      aggiornaAccese(sec);
+      codice += sec < sogliaLinea ? "." : "-";
+      if (codice.length > 9) codice = codice.slice(-9);
+      if (elementiTx <= ricalcoloIniziale) { eventi.push({acceso: true, sec}); elementiTx++; }
+      return;
+    }
+    // Silenzio lungo: comincia una trasmissione nuova (si rilegge da capo il suo inizio).
+    if (sec > Math.max(8, 3 * sogliaParola * punto)) { eventi = []; elementiTx = 0; inizioTx = lunghezza(); return; }
+    aggiornaPause(sec);
+    if (elementiTx <= ricalcoloIniziale && elementiTx > 0) eventi.push({acceso: false, sec});
   }
   function controllaPausa() {
     if (codice && durata / 1000 > sogliaLettera * punto) emetti();
-    if (!spazioMesso && !codice && durata / 1000 > sogliaParola * punto) { testo += " "; spazioMesso = true; ultimoCodice = ""; }
+    if (!spazioMesso && !codice && durata / 1000 > sogliaParola * punto) spazio();
   }
   return {
-    get punto() { return punto; }, get acceso() { return acceso; },
+    get punto() { return punto; }, get acceso() { return acceso; }, get sogliaLinea() { return sogliaLinea; },
     get sogliaLettera() { return sogliaLettera; }, get sogliaParola() { return sogliaParola; },
     // ora = acceso adesso; ms = tempo passato dall'ultima chiamata.
     avanza(ora, ms = 1) {
@@ -172,92 +284,159 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
       if (ora !== acceso) {
         // Il cambio vale solo se dura: impulsi e buchi più brevi del minimo sono disturbi.
         candidato += ms;
-        if (candidato >= Math.max(minimo, punto * 1000 * 0.25)) {
+        if (candidato >= Math.max(minimo, punto * 1000 * 0.2)) {
           chiudi(acceso, durata - candidato);
           acceso = ora; durata = candidato; candidato = 0;
         }
       } else { candidato = 0; if (!acceso) controllaPausa(); }
     },
-    prendi() { const t = testo; testo = ""; return t; },
-    correzioni() { return correzioni.splice(0); },
-    azzera() { codice = ""; testo = ""; spazioMesso = true; ultimoCodice = ""; durata = 0; candidato = 0; acceso = false; }
+    prendi() {
+      const da = Math.min(sporco, consegnato);
+      const r = {togli: consegnato - da, metti: uscita.slice(da - base)};
+      consegnato = sporco = lunghezza();
+      if (uscita.length > 4000) { const via = uscita.length - 2000; uscita = uscita.slice(via); base += via; }
+      return r;
+    },
+    azzera() { codice = ""; ultimoCodice = ""; spazioMesso = true; durata = 0; candidato = 0; acceso = false; eventi = []; elementiTx = 0; inizioTx = lunghezza(); }
   };
 }
+// Applica un'uscita a correzioni a un testo.
+export const applica = (testo, r) => testo.slice(0, testo.length - r.togli) + r.metti;
 
-// Decodificatore CW: tono cercato da solo (o scelto toccando la cascata), inviluppo, soglia adattiva,
-// e l'interprete dei tempi qui sopra.
+// Decodificatore CW dall'audio: tono cercato da solo (il più forte) o scelto toccando la cascata e poi
+// seguito entro ±50 Hz; inviluppo con filtro adatto alla velocità; soglia fra fondo e picco che segue
+// l'evanescenza; l'interprete dei tempi qui sopra.
 export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
   const dec = nuovoDecimatore(fsIn, 8000);
   const fs = dec.fsOut;
-  const spettro = nuovoSpettro(fs, 1024, 0.9);
+  const spettro = nuovoSpettro(fs, 1024, 0.85);
   const imp = {tono: 700, autoTono: true, sogliaDb: 8, min: 300, max: 1200, ...opzioni};
   const passo = Math.round(fs / 1000); // una decisione al millisecondo
   let fase = 0, accI = 0, accQ = 0, k = 0;
-  // Filtro dell'inviluppo: media su ~1/3 del punto (rifatto quando cambia molto la velocità).
-  let lungFiltro = 0, anelloI, anelloQ, sI = 0, sQ = 0, pa = 0;
-  const preparaFiltro = punto => {
-    const L = Math.max(4, Math.min(80, Math.round(punto * 1000 / 3)));
-    if (L === lungFiltro) return;
-    lungFiltro = L; anelloI = new Float32Array(L); anelloQ = new Float32Array(L); sI = sQ = 0; pa = 0;
-  };
+  // Filtro dell'inviluppo: media degli ultimi L millisecondi (L ≈ un quarto di punto, fra 4 e 40 ms).
+  // La storia resta sempre la stessa: cambiare L non spezza i segni.
+  const storiaI = new Float32Array(64), storiaQ = new Float32Array(64);
+  let ps = 0, lungFiltro = 10;
+  const preparaFiltro = punto => { lungFiltro = limita(Math.round(punto * 1000 / 4), 4, 40); };
   const int = nuovoInterprete({quandoCambiaPunto: preparaFiltro});
   preparaFiltro(int.punto);
-  let rumore = 1e-6, picco = 1e-6;
-  let tempo = 0, presente = false, presenteFinoA = 0, tonoDb = 0;
-  let campioniRicerca = 0, rapportoDb = -99, segnale = false, avvio = 0;
-
-  function decisione(ampiezza) {
-    // Primo mezzo secondo: solo misura del fondo, nessuna decisione.
-    if (avvio < 500) { avvio++; rumore = avvio === 1 ? ampiezza + 1e-9 : rumore + (ampiezza - rumore) / avvio; picco = rumore; return; }
-    // Rumore: segue in fretta i minimi e sale piano; picco: segue i massimi e scende piano.
-    rumore = ampiezza < rumore ? 0.95 * rumore + 0.05 * ampiezza : rumore * 1.0005 + 1e-9;
-    picco = ampiezza > picco ? 0.8 * picco + 0.2 * ampiezza : picco * 0.9995;
-    if (picco < rumore) picco = rumore;
-    rapportoDb = 20 * Math.log10(picco / rumore);
-    segnale = presente && rapportoDb >= imp.sogliaDb;
-    const soglia = rumore + (picco - rumore) * (int.acceso ? 0.4 : 0.6);
-    int.avanza(segnale && ampiezza > soglia, 1);
+  // Livelli: «segnale» = ampiezza media dei segni, «fondo» = ampiezza media fra un segno e l'altro.
+  let livS = 0, livN = 0, rapportoDb = -99, segnale = false;
+  const primi = [];
+  let tempo = 0, campioniRicerca = 0, presente = false, presenteFinoA = 0, tonoDb = -99, candidatoTono = null;
+  const r = spettro.risoluzione;
+  // L'audio passa al rivelatore con 250 ms di ritardo: così lo spettro ha già visto il tono quando arriva
+  // il primo segno, e il primo segno di una trasmissione non si perde né si accorcia.
+  const RIT = Math.round(0.25 * fs), ritardo = new Float32Array(RIT);
+  let ri = 0, riempito = 0;
+  // Presenza immediata: il tono si vede già in un solo blocco dello spettro.
+  function bloccoSpettro(re, im) {
+    const n = re.length, i0 = Math.round(imp.tono / fs * n);
+    let pt = 0;
+    for (let j = i0 - 1; j <= i0 + 1; j++) pt = Math.max(pt, re[j] * re[j] + im[j] * im[j]);
+    const a = Math.floor(imp.min / fs * n), b = Math.ceil(imp.max / fs * n), banda = [];
+    for (let j = a; j <= b; j++) banda.push(re[j] * re[j] + im[j] * im[j]);
+    if (pt / (mediana(banda) || 1e-12) > 30) { presente = true; presenteFinoA = Math.max(presenteFinoA, tempo + 4); }
   }
 
+  function decisione(ampiezza) {
+    // Primi 60 ms: misura del fondo (un quarto più basso delle ampiezze, così un segno già in corso non lo falsa).
+    if (primi.length < 60) {
+      primi.push(ampiezza);
+      if (primi.length === 60) { const o = [...primi].sort((a, b) => a - b); livN = o[15] + 1e-9; livS = Math.max(4 * livN, o[59]); }
+      return;
+    }
+    const soglia = Math.sqrt(livS * livN) * (int.acceso ? 0.8 : 1.2);
+    const sopra = ampiezza > soglia;
+    if (sopra) livS += (ampiezza > livS ? 0.05 : 0.01) * (ampiezza - livS);  // segue i segni e l'evanescenza
+    else livN += (ampiezza < livN ? 0.01 : 0.003) * (ampiezza - livN);         // il fondo, solo fra i segni
+    livS = Math.max(livS * 0.99985, 2 * livN);                                // senza segni il segnale scende piano
+    rapportoDb = 20 * Math.log10(livS / livN);
+    segnale = presente && rapportoDb >= imp.sogliaDb;
+    int.avanza(segnale && sopra, 1);
+    imp.traccia?.(segnale && sopra, ampiezza, livS, livN);
+  }
+  // Potenza dello spettro medio vicino a una frequenza (±1 riga).
+  const potenza = (m, f) => { const i = Math.round(f / r); let p = 0; for (let j = i - 1; j <= i + 1; j++) p = Math.max(p, m[j] || 0); return p; };
+  const piccoFine = (m, im) => {
+    const y0 = m[im - 1], y1 = m[im], y2 = m[im + 1], den = y0 - 2 * y1 + y2;
+    return (im + (den ? 0.5 * (y0 - y2) / den : 0)) * r;
+  };
+  function cercaPicco(m, da, a) {
+    let im = Math.max(1, Math.floor(da / r));
+    for (let i = im; i <= Math.ceil(a / r); i++) if (m[i] > m[im]) im = i;
+    return im;
+  }
+  function sintonia() {
+    const m = spettro.media;
+    const fondo = mediana(m.subarray(Math.floor(imp.min / r), Math.ceil(imp.max / r))) || 1e-12;
+    tonoDb = 10 * Math.log10(potenza(m, imp.tono) / fondo);
+    if (tonoDb >= 10) { presente = true; presenteFinoA = tempo + 4; } else if (tempo > presenteFinoA) presente = false;
+    // Il tono si sposta solo fra un segno e l'altro, e di poco senza ripartire da zero.
+    if (int.acceso) return;
+    let f = null;
+    if (imp.autoTono) {
+      const im = cercaPicco(m, imp.min, imp.max);
+      if (m[im] / fondo < 20) return;
+      const fp = piccoFine(m, im);
+      const lontano = Math.abs(fp - imp.tono) > 50;
+      // Un'altra stazione più forte: si cambia solo se lo è di 6 dB per due controlli di fila, o se la nostra tace.
+      if (lontano && presente && m[im] < 4 * potenza(m, imp.tono)) { candidatoTono = null; return; }
+      if (lontano && presente) { if (!candidatoTono || Math.abs(candidatoTono - fp) > 20) { candidatoTono = fp; return; } }
+      candidatoTono = null; f = fp;
+    } else {
+      // Tono scelto: si segue entro ±50 Hz (la radio o la stazione possono scivolare).
+      const im = cercaPicco(m, imp.tono - 50, imp.tono + 50);
+      if (m[im] / fondo < 20) return;
+      f = piccoFine(m, im);
+    }
+    const scarto = Math.abs(f - imp.tono);
+    if (scarto > Math.max(2, 100 / lungFiltro)) {
+      imp.tono = f;
+      if (scarto > 60) livS = 4 * livN; // stazione diversa: si rimisura il segnale, il fondo resta
+    }
+  }
   return {
     get fs() { return fs; },
-    stato() { return {tono: imp.tono, ppm: Math.round(1.2 / int.punto), rapportoDb, tonoDb, presente, segnale, acceso: int.acceso, autoTono: imp.autoTono, sogliaDb: imp.sogliaDb, sogliaLettera: int.sogliaLettera, sogliaParola: int.sogliaParola}; },
-    // Correzioni a testo già consegnato (lettera spezzata riunita): {togli: n caratteri, metti}.
-    correzioni() { return int.correzioni(); },
-    imposta(n) { Object.assign(imp, n); },
+    stato() {
+      return {tono: imp.tono, ppm: Math.round(1.2 / int.punto), rapportoDb, tonoDb, presente, segnale, acceso: int.acceso,
+        autoTono: imp.autoTono, sogliaDb: imp.sogliaDb, sogliaLettera: int.sogliaLettera, sogliaParola: int.sogliaParola};
+    },
+    imposta(n) {
+      const prima = imp.tono;
+      Object.assign(imp, n);
+      if (n.tono !== undefined && Math.abs(n.tono - prima) > 60) livS = 4 * livN;
+    },
+    // Toccando la cascata: si aggancia il picco più vicino entro ±60 Hz.
+    aggancia(f) {
+      const m = spettro.media;
+      const im = cercaPicco(m, f - 60, f + 60);
+      const fondo = mediana(m.subarray(Math.floor(imp.min / r), Math.ceil(imp.max / r))) || 1e-12;
+      imp.tono = m[im] / fondo > 10 ? piccoFine(m, im) : f;
+      imp.autoTono = false; livS = 4 * livN;
+      return imp.tono;
+    },
+    azzera() { int.azzera(); },
+    // Restituisce l'uscita a correzioni {togli, metti} (vedi applica).
     elabora(campioni) {
       const x = dec.elabora(campioni);
-      spettro.elabora(x);
+      spettro.elabora(x, bloccoSpettro);
       const w = 2 * Math.PI * imp.tono / fs;
       for (let i = 0; i < x.length; i++) {
+        const v = ritardo[ri]; ritardo[ri] = x[i]; ri = ri + 1 === RIT ? 0 : ri + 1;
+        if (riempito < RIT) { riempito++; continue; }
         fase += w; if (fase > 1e4) fase %= 2 * Math.PI;
-        accI += x[i] * Math.cos(fase); accQ -= x[i] * Math.sin(fase);
+        accI += v * Math.cos(fase); accQ -= v * Math.sin(fase);
         if (++k >= passo) {
-          sI += accI - anelloI[pa]; anelloI[pa] = accI; sQ += accQ - anelloQ[pa]; anelloQ[pa] = accQ;
-          pa = (pa + 1) % lungFiltro;
-          accI = accQ = 0; k = 0;
+          storiaI[ps] = accI; storiaQ[ps] = accQ; accI = accQ = 0; k = 0;
+          let sI = 0, sQ = 0;
+          for (let j = 0, q = ps; j < lungFiltro; j++, q = (q + 63) & 63) { sI += storiaI[q]; sQ += storiaQ[q]; }
+          ps = (ps + 1) & 63;
           decisione(Math.hypot(sI, sQ) / lungFiltro);
         }
       }
       campioniRicerca += x.length; tempo += x.length / fs;
-      if (campioniRicerca >= fs / 4 && spettro.blocchi >= 8) {
-        campioniRicerca = 0;
-        const r = spettro.risoluzione, m = spettro.media;
-        const a = Math.floor(imp.min / r), b = Math.ceil(imp.max / r);
-        let im = a; for (let i = a; i <= b; i++) if (m[i] > m[im]) im = i;
-        const fondo = mediana(m.subarray(a, b)) || 1e-12;
-        // Presenza del tono: picco stretto ben sopra il fondo dello spettro (il rumore da solo non lo fa).
-        const it = Math.round(imp.tono / r);
-        let pt = 0; for (let i = it - 1; i <= it + 1; i++) pt = Math.max(pt, m[i] || 0);
-        tonoDb = 10 * Math.log10(pt / fondo);
-        if (tonoDb >= 10) { presente = true; presenteFinoA = tempo + 3; }
-        else if (tempo > presenteFinoA) presente = false;
-        if (imp.autoTono && m[im] / fondo > 20) {
-          const y0 = m[im - 1], y1 = m[im], y2 = m[im + 1], den = y0 - 2 * y1 + y2;
-          const f = (im + (den ? 0.5 * (y0 - y2) / den : 0)) * r;
-          if (Math.abs(f - imp.tono) > 12 && !int.acceso) { imp.tono = f; avvio = 0; }
-        }
-      }
+      if (campioniRicerca >= fs / 16 && spettro.blocchi >= 4) { campioniRicerca = 0; sintonia(); }
       return int.prendi();
     }
   };
