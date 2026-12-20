@@ -5,6 +5,12 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.2.2 (20/12/2026)
+
+- Esercizio «Batti il tasto»: pulsante **⌫ CANCELLA** (sul computer anche il tasto di cancellazione): toglie la lettera che stai battendo o l'ultima scritta, anche più volte di fila fino a svuotare; quello che si cancella resta cancellato.
+- Il confronto con la frase guarda solo le lettere (chi impara fa pause lunghe e gli spazi non contano).
+- Pause dentro la lettera e fra lettere riconosciute anche quando ci sono pause molto lunghe fra una prova e l'altra.
+
 ## Versione 0.2.1 (20/12/2026)
 
 - Punti e linee sempre staccati (● ▬ ▬): prima due linee vicine sembravano una sola, e M pareva T, O pareva una linea, P pareva R, Q pareva K. L'app leggeva giusto; era sbagliato il disegno.

@@ -32,3 +32,38 @@ test("tasto sullo schermo: mano lenta e irregolare", () => {
   const r = confronta("TUTTO BENE A BORDO QRX 60 MIN", testo);
   assert.ok(r.percento >= 85, testo + " → " + r.percento + "%");
 });
+
+// Tasto sullo schermo: segni a passi di 20 ms come il telefono.
+function batti(it, eventi, t = "") {
+  for (const [a, ms] of eventi) { for (let r = ms; r > 0; r -= 20) it.avanza(a, Math.min(20, r)); t = applica(t, it.prendi()); }
+  return t;
+}
+const nuovo = () => nuovoInterprete({punto: 1.2 / 8, minimo: 8, lettera0: 3});
+test("tasto: O, M, N, P, Q, K battute da un principiante (linee lunghe, pause fra i segni lunghe)", () => {
+  const segni = {O: "---", M: "--", N: "-.", P: ".--.", Q: "--.-", K: "-.-", T: "-", R: ".-."};
+  for (const [linea, punto, pausa] of [[300, 100, 150], [500, 150, 300], [700, 200, 450]]) {
+    const it = nuovo();
+    const ev = [[false, 600]];
+    for (const ch of "OMNPQKTR") {
+      [...segni[ch]].forEach((s, k) => { if (k) ev.push([false, pausa]); ev.push([true, s === "." ? punto : linea]); });
+      ev.push([false, 1800]);
+    }
+    ev.push([false, 4000]);
+    assert.equal(batti(it, ev).replace(/\s/g, ""), "OMNPQKTR", `linea ${linea} punto ${punto} pausa ${pausa}`);
+  }
+});
+test("tasto: CANCELLA toglie la lettera in corso o l'ultima scritta, anche fino in fondo", () => {
+  const it = nuovo();
+  const lettere = txt => { const ev = []; for (const x of tempi(inMorse(txt), 10)) ev.push([x.acceso, Math.round(x.durata * 1000)]); ev.push([false, 1200]); return ev; };
+  let t = batti(it, lettere("TUTTP"));
+  it.cancella(); t = applica(t, it.prendi());
+  assert.equal(t.trim(), "TUTT");
+  t = batti(it, lettere("O"), t);
+  assert.equal(t.trim(), "TUTTO");
+  t = batti(it, [[true, 360], [false, 100]], t); it.cancella(); t = batti(it, [[false, 2000]], t); // a metà lettera
+  assert.equal(t.trim(), "TUTTO");
+  for (let i = 0; i < 10; i++) { it.cancella(); t = applica(t, it.prendi()); }
+  assert.equal(t, "");
+  t = batti(it, lettere("OK"), t);
+  assert.equal(t.trim(), "OK");
+});

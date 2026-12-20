@@ -7,12 +7,12 @@
 <title>RR Radio · Round Robin Labs</title>
 <link rel="icon" href="./round-robin-logo.png" type="image/png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./radio.css?v=0.2.1">
+<link rel="stylesheet" href="./radio.css?v=0.2.2">
 </head>
 <body>
 <header class="testata">
   <img src="./round-robin-logo.png" alt="" class="logo">
-  <div class="titolo"><strong>RR Radio</strong><small>Round Robin Labs™ · <span id="versione">versione 0.2.1</span></small></div>
+  <div class="titolo"><strong>RR Radio</strong><small>Round Robin Labs™ · <span id="versione">versione 0.2.2</span></small></div>
   <button type="button" id="btn-ascolto" class="ascolto">▶ ASCOLTA</button>
 </header>
 
@@ -130,12 +130,15 @@
       <div id="es-esito" class="esito"></div>
       <div class="incorso" aria-live="off"><span id="es-segni"></span><span class="barra"><i id="es-barra"></i></span></div>
       <button type="button" id="es-tasto-btn" class="tasto" aria-label="Tasto Morse: tieni premuto per trasmettere">TASTO</button>
+      <div class="comandi grandi">
+        <button type="button" id="es-cancella">⌫ CANCELLA</button>
+        <button type="button" id="es-ricomincia">Ricomincia</button>
+      </div>
       <div class="comandi">
         <button type="button" id="es-senti">▶ Senti la frase</button>
         <button type="button" id="es-nuova">Nuova frase</button>
-        <button type="button" id="es-ricomincia">Ricomincia</button>
       </div>
-      <p class="nota">Tieni premuto il tasto: breve per il punto, lungo per la linea. Sopra il tasto vedi i segni della lettera che stai battendo; la barra rossa si riempie durante la pausa e, quando è piena, la lettera è chiusa. Per questo fra i segni della stessa lettera la pausa va tenuta corta (più corta di una linea); fra le lettere si aspetta che la barra si riempia, fra le parole un po' di più. Sul computer va bene anche la barra spaziatrice.</p>
+      <p class="nota">Tieni premuto il tasto: breve per il punto, lungo per la linea. Sopra il tasto vedi i segni della lettera che stai battendo; la barra rossa si riempie durante la pausa e, quando è piena, la lettera è chiusa. Per questo fra i segni della stessa lettera la pausa va tenuta corta (più corta di una linea); fra le lettere si aspetta che la barra si riempia, fra le parole un po' di più. <b>⌫ CANCELLA</b> toglie la lettera che stai battendo o, se l'hai già finita, l'ultima lettera scritta; puoi toccarlo più volte per tornare indietro. Sul computer vanno bene anche la barra spaziatrice (tasto) e il tasto di cancellazione.</p>
     </div>
 
     <div id="es-ascolto" hidden>
@@ -215,6 +218,6 @@
   <p class="nota">Nessun dato esce dal telefono: l'audio si elabora solo qui.</p>
 </main>
 
-<script type="module" src="./js/app.mjs?v=0.2.1"></script>
+<script type="module" src="./js/app.mjs?v=0.2.2"></script>
 </body>
 </html>

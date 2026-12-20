@@ -207,8 +207,14 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
     pause.push(g); if (pause.length > 60) pause.shift();
     if (pause.length < 8) return; // con poche pause si tengono le soglie di partenza
     const lg = pause.map(Math.log);
-    const d = dueGruppi(lg, 1.6, 3);
+    let d = dueGruppi(lg, 1.6, 3);
     if (!d) return;
+    // Se ci sono anche pause molto lunghe (fra parole, o un esercizio fatto con calma) la prima divisione
+    // può mettere insieme pause interne e pause fra lettere: si divide ancora la parte bassa e si tiene
+    // la divisione il cui gruppo basso sta attorno a un punto (la pausa dentro la lettera).
+    const sotto = lg.filter(x => x < d.confine);
+    const d2 = sotto.length >= 6 ? dueGruppi(sotto, 1.6, 3) : null;
+    if (d2 && d2.nBasse >= Math.max(4, 0.3 * sotto.length) && Math.exp(d2.a) < 1.4 && d2.b - d2.a >= Math.log(2.2) && d.b - d2.b >= Math.log(2)) d = d2;
     sogliaLettera = limita(Math.exp(d.confine), 1.5, 10);
     // Pause lunghe: la loro mediana è una pausa fra lettere (le pause fra parole sono di meno). Le pause
     // fra parole sono quelle ben più lunghe (oltre 1,25 volte); il confine sta a metà, in scala logaritmica.
@@ -309,6 +315,19 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
       consegnato = sporco = lunghezza();
       if (uscita.length > 4000) { const via = uscita.length - 2000; uscita = uscita.slice(via); base += via; }
       return r;
+    },
+    // Cancella: la lettera che si sta battendo, oppure (se non ce n'è) l'ultima lettera scritta.
+    // Da lì in poi niente riletture dell'inizio: quello che si cancella resta cancellato.
+    cancella() {
+      eventi = []; elementiTx = ricalcoloIniziale + 1; candidato = 0;
+      if (codice) { codice = ""; return; }
+      const m = uscita.match(/(<[A-Z]+>|\S)\s*$/);
+      if (!m) return;
+      const da = lunghezza() - m[0].length;
+      if (da < base) return;
+      uscita = uscita.slice(0, da - base);
+      sporco = Math.min(sporco, da);
+      ultimoCodice = ""; spazioMesso = !uscita.length || /\s$/.test(uscita);
     },
     azzera() { codice = ""; ultimoCodice = ""; spazioMesso = true; durata = 0; candidato = 0; acceso = false; eventi = []; elementiTx = 0; inizioTx = lunghezza(); }
   };

@@ -1,11 +1,11 @@
 // RR Radio · Round Robin Labs: decodifica CW e RTTY senza internet, aiuto alla trasmissione Morse a mano.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2.1";
-import {nuovoRtty} from "./rtty.mjs?v=0.2.1";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2.1";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2.1";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.2.1";
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2.2";
+import {nuovoRtty} from "./rtty.mjs?v=0.2.2";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2.2";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2.2";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.2.2";
 
-const VERSIONE = "0.2.1";
+const VERSIONE = "0.2.2";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -540,7 +540,7 @@ function passoTasto() {
   es.ultimo = ora;
   es.int.avanza(es.giu, dt);
   const r = es.int.prendi();
-  if (r.togli || r.metti) { es.letto = applicaSicuro(es.letto, r); $("es-letto").textContent = es.letto; valutaEs(); }
+  if (r.togli || r.metti) { es.letto = applicaSicuro(es.letto, r); $("es-letto").textContent = es.letto; valutaEs(); if (!es.letto.trim()) $("es-esito").innerHTML = ""; }
   // La lettera che stai battendo, segno per segno, e la barra della pausa che la chiude.
   const c = es.int.inCorso;
   $("es-segni").textContent = c ? simboli(c) : (es.giu ? "…" : "");
@@ -558,13 +558,15 @@ function coloraConfronto(box, r, mostraAtteso) {
 function valutaEs() {
   const atteso = normalizza($("es-frase").value).replace(/<(SK|AR|BT|KN)>/g, m => ({"<AR>": "+", "<BT>": "=", "<KN>": "("}[m] || m));
   if (!atteso) return;
-  // Si confronta con il pezzo di frase battuto finora; il resto deve ancora venire.
-  const battuto = es.letto.replace(/\s+/g, " ").trim();
-  const pezzo = atteso.slice(0, Math.min(atteso.length, battuto.length));
+  // Si confrontano le sole lettere (chi impara fa pause lunghe e gli spazi non contano) con il pezzo
+  // di frase battuto finora; il resto deve ancora venire.
+  const battuto = es.letto.replace(/\s+/g, "");
+  const senza = atteso.replace(/\s+/g, "");
+  const pezzo = senza.slice(0, Math.min(senza.length, battuto.length));
   const r = confronta(pezzo, battuto);
   const box = $("es-esito"); coloraConfronto(box, r, false);
   const sm = document.createElement("small");
-  const finita = battuto.replace(/\s/g, "").length >= atteso.replace(/\s/g, "").length;
+  const finita = battuto.length >= senza.length;
   sm.textContent = `${r.giuste} giuste su ${r.lettere}${finita ? " · frase finita" : ""} · la tua velocità: ${Math.round(1.2 / es.int.punto)} ppm`;
   box.append(sm);
 }
@@ -598,6 +600,9 @@ $("es-nuova").addEventListener("click", () => {
   $("es-frase").value = imp.esFrase = FRASI[i]; salvaImp(); aiutoFrase(); ricominciaEs();
 });
 $("es-ricomincia").addEventListener("click", ricominciaEs);
+function cancellaEs() { passoTasto(); es.int.cancella(); passoTasto(); if (!es.letto.trim()) $("es-esito").innerHTML = ""; }
+$("es-cancella").addEventListener("click", cancellaEs);
+addEventListener("keydown", e => { if (e.key === "Backspace" && inEsercizioTasto() && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) { e.preventDefault(); cancellaEs(); } });
 $("es-senti").addEventListener("click", () => {
   const seq = tempi(inMorse($("es-frase").value), imp.esPpm);
   if (!seq.length) return;
