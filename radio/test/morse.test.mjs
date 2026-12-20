@@ -32,7 +32,9 @@ const MINIMI = {
   "principiante lettera per lettera": [99, 80], // esitazioni lunghe quanto una pausa fra parole
   "esitazioni dentro la lettera": [95, 80], // un'esitazione dentro il «1» lo spezza in «A» e «O»
   "evanescenza 15 dB": [98, 95],
-  "altra stazione a 150 Hz, -6 dB": [98, 95]
+  "altra stazione a 150 Hz, -6 dB": [98, 95],
+  "dall'altoparlante: eco corta, mano 18 ppm": [97, 90],
+  "dall'altoparlante: eco lunga e volume automatico, mano 13 ppm": [97, 90]
 };
 for (const sc of SCENARI) {
   test("banco CW: " + sc.nome, () => {

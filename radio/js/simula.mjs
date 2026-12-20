@@ -1,7 +1,7 @@
 // RR Radio · simulatore di CW per le prove: una macchina perfetta oppure una mano umana
 // (irregolare, con linee più o meno lunghe, pause lunghe, esitazioni, velocità che cambia),
 // e il canale radio (rumore, evanescenza, deriva del tono, un'altra stazione vicina).
-import {inMorse, durataPunto} from "./morse.mjs?v=0.2.2";
+import {inMorse, durataPunto} from "./morse.mjs?v=0.2.3";
 
 export function casuale(seme = 1) {
   let s = (seme >>> 0) || 1;
@@ -82,3 +82,16 @@ export function audioCw(eventi, {
 
 // Rapporto segnale/rumore in 2,5 kHz (come lo sentirebbe l'orecchio in SSB), per i resoconti.
 export const snr2500 = (ampiezza, rumore, fs = 48000) => 10 * Math.log10((ampiezza * ampiezza / 2) / (rumore * rumore * 2500 / (fs / 2)));
+
+// Telefono davanti a un altoparlante: eco della stanza (riflessioni che si spengono in «coda» secondi),
+// rumore e volume che il telefono ritocca da solo.
+export function stanza(x, {fs = 48000, eco = 0.5, coda = 0.12, rumore = 0.02, agc = false, seme = 4} = {}) {
+  const y = Float32Array.from(x), rnd = casuale(seme);
+  for (let k = 0; k < 12; k++) {
+    const rit = Math.round((0.005 + rnd() * coda) * fs), g = eco * Math.exp(-3 * rit / fs / coda) * (rnd() < 0.5 ? -1 : 1);
+    for (let i = y.length - 1; i >= rit; i--) y[i] += g * x[i - rit];
+  }
+  if (agc) { let liv = 0.1; for (let i = 0; i < y.length; i++) { liv = 0.99998 * liv + 0.00002 * Math.abs(y[i]); y[i] = y[i] * 0.2 / (liv + 0.02); } }
+  for (let i = 0; i < y.length; i++) y[i] += rumore * (rnd() * 2 - 1);
+  return y;
+}

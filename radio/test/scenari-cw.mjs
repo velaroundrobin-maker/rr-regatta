@@ -1,5 +1,5 @@
 // Scenari del banco di prova del CW: macchina perfetta e mano umana, con il canale radio.
-import {eventiCw, audioCw} from "../js/simula.mjs";
+import {eventiCw, audioCw, stanza} from "../js/simula.mjs";
 import {confronta} from "../js/esercizio.mjs";
 import {normalizza} from "../js/morse.mjs";
 
@@ -31,12 +31,15 @@ export const SCENARI = [
   {nome: "segnale debole (0 dB su 2,5 kHz)", ev: {ppm: 15, irregolarita: 0.1}, can: {ampiezza: 0.5, rumore: 0.95}},
   {nome: "evanescenza 15 dB", ev: {ppm: 15, irregolarita: 0.1}, can: {...base, qsbDb: 15, qsbPeriodo: 6}},
   {nome: "deriva del tono 60 Hz", ev: {ppm: 15, irregolarita: 0.1}, can: {...base, derivaTono: 60}},
+  {nome: "dall'altoparlante: eco corta, mano 18 ppm", ev: {ppm: 18, irregolarita: 0.2, rapportoLinea: 3.3, pausaLettera: 1.3}, can: {rumore: 0}, stanza: {eco: 0.4, coda: 0.06}},
+  {nome: "dall'altoparlante: eco lunga e volume automatico, mano 13 ppm", ev: {ppm: 13, irregolarita: 0.25, pausaLettera: 1.6, pausaParola: 1.4}, can: {rumore: 0}, stanza: {eco: 0.6, coda: 0.15, agc: true}},
   {nome: "altra stazione a 150 Hz, -6 dB", ev: {ppm: 15, irregolarita: 0.1}, can: {...base, disturbo: {f: 850, ampiezza: 0.25, eventi: eventiCw("TEST TEST DE IZ1ZZZ ".repeat(8), {ppm: 22, seme: 9})}}},
 ];
 
 export function prova(sc, decodifica, fs = 48000) {
   const ev = eventiCw(TESTO, {seme: 11, ...sc.ev});
-  const audio = audioCw(ev, {fs, ...sc.can});
+  let audio = audioCw(ev, {fs, ...sc.can});
+  if (sc.stanza) audio = stanza(audio, {fs, ...sc.stanza});
   const letto = decodifica(audio, fs);
   const atteso = normalizza(TESTO).replace(/<SK>/, "<SK>");
   const l = confronta(atteso.replace(/\s/g, ""), letto.replace(/\s/g, ""));

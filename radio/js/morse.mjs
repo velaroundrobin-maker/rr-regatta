@@ -1,5 +1,5 @@
 // RR Radio · codice Morse: traduzione del testo, tempi di manipolazione e decodificatore del CW ricevuto.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs";
+import {nuovoDecimatore, nuovoSpettro, mediana, fft} from "./dsp.mjs";
 
 export const MORSE = {
   A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---",
@@ -342,7 +342,7 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
   const dec = nuovoDecimatore(fsIn, 8000);
   const fs = dec.fsOut;
   const spettro = nuovoSpettro(fs, 1024, 0.85);
-  const imp = {tono: 700, autoTono: true, sogliaDb: 8, min: 300, max: 1200, ...opzioni};
+  const imp = {tono: 700, autoTono: true, sogliaDb: 8, min: 300, max: 1200, maxLargo: 3000, ...opzioni};
   const passo = Math.round(fs / 1000); // una decisione al millisecondo
   let fase = 0, accI = 0, accQ = 0, k = 0;
   // Filtro dell'inviluppo: media degli ultimi L millisecondi (L ≈ un quarto di punto, fra 4 e 40 ms).
@@ -350,11 +350,81 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
   const storiaI = new Float32Array(64), storiaQ = new Float32Array(64);
   let ps = 0, lungFiltro = 10;
   const preparaFiltro = punto => { lungFiltro = limita(Math.round(punto * 1000 / 4), 4, 40); };
-  const int = nuovoInterprete({quandoCambiaPunto: preparaFiltro});
-  preparaFiltro(int.punto);
-  // Livelli: «segnale» = ampiezza media dei segni, «fondo» = ampiezza media fra un segno e l'altro.
-  let livS = 0, livN = 0, rapportoDb = -99, segnale = false;
-  const primi = [];
+  // Un interprete per rivelatore: entrambi leggono sempre, si mostra quello del rivelatore in uso.
+  const intS = nuovoInterprete({quandoCambiaPunto: preparaFiltro}), intL = nuovoInterprete();
+  preparaFiltro(intS.punto);
+  let testoS = "", testoL = "";                 // testo di ciascuno (per poter passare dall'uno all'altro)
+  const tappe = [];                             // ogni secondo: {t, lS, lL}
+  let ultimoCambio = 0, uscitaExtra = null;
+  // Due rivelatori lavorano insieme sullo stesso audio:
+  // «stretto» = il tono della radio, fisso, con un filtro stretto (il migliore col rumore della radio);
+  // «largo» = il tono più forte istante per istante fra 300 e 3.000 Hz, anche se cambia nota (un fischio,
+  // un oscillatore che scivola). Si usa quello che separa meglio i segni dal fondo.
+  function nuovoLivello() {
+    const l = {livS: 0, livN: 0, rapportoDb: -99, sopra: false, primi: []};
+    l.aggiorna = (ampiezza, acceso) => {
+      if (l.primi.length < 60) {
+        l.primi.push(ampiezza);
+        if (l.primi.length === 60) { const o = [...l.primi].sort((x, y) => x - y); l.livN = o[15] + 1e-9; l.livS = Math.max(4 * l.livN, o[59]); }
+        return false;
+      }
+      // Soglia a metà fra fondo e segnale (in decibel), con un po' di isteresi.
+      // Mai più di ~9 dB sotto il segnale: con poco rumore (telefono vicino all'altoparlante) la coda
+      // dell'eco della stanza resterebbe sopra la soglia e riempirebbe le pause.
+      l.sopra = ampiezza > Math.max(Math.sqrt(l.livS * l.livN), 0.5 * l.livS) * (acceso ? 0.8 : 1.2);
+      if (l.sopra) l.livS += (ampiezza > l.livS ? 0.05 : 0.01) * (ampiezza - l.livS); // segue i segni e l'evanescenza
+      else l.livN += (ampiezza < l.livN ? 0.01 : 0.003) * (ampiezza - l.livN);       // il fondo, solo fra i segni
+      l.livS = Math.max(l.livS * 0.99985, 2 * l.livN);                                // senza segni il segnale scende piano
+      l.rapportoDb = 20 * Math.log10(l.livS / l.livN);
+      return true;
+    };
+    return l;
+  }
+  const stretto = nuovoLivello(), largo = nuovoLivello();
+  let contaNote = 0;
+  let modo = "stretto", contaModo = 0, rapportoDb = -99, segnale = false, ultimoLargo = 0, tonoLargo = 0;
+  // Rivelatore largo: spettro di 16 ms ogni 2 ms, si prende la riga più forte nella banda.
+  const NL = 128, finL = new Float32Array(NL), bufL = new Float32Array(NL), reL = new Float32Array(NL), imL = new Float32Array(NL);
+  for (let i = 0; i < NL; i++) finL[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (NL - 1));
+  let pL = 0, contaL = 0;
+  function campioneLargo(v) {
+    bufL[pL] = v; pL = (pL + 1) % NL;
+    if (++contaL < 16) return;
+    contaL = 0;
+    for (let i = 0; i < NL; i++) { reL[i] = bufL[(pL + i) % NL] * finL[i]; imL[i] = 0; }
+    fft(reL, imL);
+    const da = Math.max(1, Math.floor(300 / fs * NL)), a = Math.min(NL / 2 - 1, Math.ceil(imp.maxLargo / fs * NL));
+    let m = 0, im = da;
+    for (let i = da; i <= a; i++) { const q = reL[i] * reL[i] + imL[i] * imL[i]; if (q > m) { m = q; im = i; } }
+    ultimoLargo = Math.sqrt(m) / (NL / 4); tonoLargo = im * fs / NL;
+  }
+  // Quanto cambia la nota durante i segni (scarto mediano dal suo valore tipico, in Hz).
+  const noteSegni = [];
+  function scegliModo() {
+    // Scelta fatta a mano (radio o fischio): niente automatismi.
+    if (imp.rivelatore === "stretto" || imp.rivelatore === "largo") { if (modo !== imp.rivelatore) cambiaModo(imp.rivelatore); return; }
+    if (noteSegni.length < 40) return;
+    const med = mediana(noteSegni), scarto = mediana(noteSegni.map(f => Math.abs(f - med)));
+    // In automatico si resta sul rivelatore della radio finché c'è un tono fermo nella banda della radio;
+    // si passa al largo solo se lì non c'è niente e il largo sente segni netti (per esempio un fischio
+    // acuto). Per un fischio in qualsiasi nota si sceglie «fischio» a mano.
+    void scarto;
+    const vLargo = !presente && largo.rapportoDb >= 14;
+    const vStretto = presente;
+    let nuovo = modo;
+    if (modo === "stretto" && vLargo) { if (++contaModo >= 3) nuovo = "largo"; }
+    else if (modo === "largo" && vStretto) { if (++contaModo >= 3) nuovo = "stretto"; }
+    else contaModo = 0;
+    if (nuovo !== modo) cambiaModo(nuovo);
+  }
+  // Cambiando rivelatore si rilegge con l'altro interprete il testo dall'ultimo cambio (al più 20 secondi fa).
+  function cambiaModo(nuovo) {
+    const da = Math.max(ultimoCambio, tempo - 20);
+    const c = tappe.find(x => x.t >= da) || {lS: testoS.length, lL: testoL.length};
+    const [vecchio, lv, nuovoTesto, ln] = modo === "stretto" ? [testoS, c.lS, testoL, c.lL] : [testoL, c.lL, testoS, c.lS];
+    uscitaExtra = {togli: vecchio.length - lv, metti: nuovoTesto.slice(ln)};
+    modo = nuovo; contaModo = 0; ultimoCambio = tempo;
+  }
   let tempo = 0, campioniRicerca = 0, presente = false, presenteFinoA = 0, tonoDb = -99, candidatoTono = null;
   const r = spettro.risoluzione;
   // L'audio passa al rivelatore con 250 ms di ritardo: così lo spettro ha già visto il tono quando arriva
@@ -372,21 +442,15 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
   }
 
   function decisione(ampiezza) {
-    // Primi 60 ms: misura del fondo (un quarto più basso delle ampiezze, così un segno già in corso non lo falsa).
-    if (primi.length < 60) {
-      primi.push(ampiezza);
-      if (primi.length === 60) { const o = [...primi].sort((a, b) => a - b); livN = o[15] + 1e-9; livS = Math.max(4 * livN, o[59]); }
-      return;
-    }
-    const soglia = Math.sqrt(livS * livN) * (int.acceso ? 0.8 : 1.2);
-    const sopra = ampiezza > soglia;
-    if (sopra) livS += (ampiezza > livS ? 0.05 : 0.01) * (ampiezza - livS);  // segue i segni e l'evanescenza
-    else livN += (ampiezza < livN ? 0.01 : 0.003) * (ampiezza - livN);         // il fondo, solo fra i segni
-    livS = Math.max(livS * 0.99985, 2 * livN);                                // senza segni il segnale scende piano
-    rapportoDb = 20 * Math.log10(livS / livN);
-    segnale = presente && rapportoDb >= imp.sogliaDb;
-    int.avanza(segnale && sopra, 1);
-    imp.traccia?.(segnale && sopra, ampiezza, livS, livN);
+    const ok1 = stretto.aggiorna(ampiezza, intS.acceso), ok2 = largo.aggiorna(ultimoLargo, intL.acceso);
+    if (!ok1 || !ok2) return;
+    const segS = presente && stretto.rapportoDb >= imp.sogliaDb, segL = largo.rapportoDb >= imp.sogliaDb + 4;
+    intS.avanza(segS && stretto.sopra, 1);
+    intL.avanza(segL && largo.sopra, 1);
+    if (segL && largo.sopra && (contaNote = (contaNote + 1) % 4) === 0) { noteSegni.push(tonoLargo); if (noteSegni.length > 150) noteSegni.shift(); }
+    rapportoDb = modo === "stretto" ? stretto.rapportoDb : largo.rapportoDb;
+    segnale = modo === "stretto" ? segS : segL;
+    imp.traccia?.(modo === "stretto" ? segS && stretto.sopra : segL && largo.sopra, ampiezza, stretto.livS, stretto.livN);
   }
   // Potenza dello spettro medio vicino a una frequenza (±1 riga).
   const potenza = (m, f) => { const i = Math.round(f / r); let p = 0; for (let j = i - 1; j <= i + 1; j++) p = Math.max(p, m[j] || 0); return p; };
@@ -405,7 +469,7 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
     tonoDb = 10 * Math.log10(potenza(m, imp.tono) / fondo);
     if (tonoDb >= 10) { presente = true; presenteFinoA = tempo + 4; } else if (tempo > presenteFinoA) presente = false;
     // Il tono si sposta solo fra un segno e l'altro, e di poco senza ripartire da zero.
-    if (int.acceso) return;
+    if (intS.acceso) return;
     let f = null;
     if (imp.autoTono) {
       const im = cercaPicco(m, imp.min, imp.max);
@@ -425,19 +489,19 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
     const scarto = Math.abs(f - imp.tono);
     if (scarto > Math.max(2, 100 / lungFiltro)) {
       imp.tono = f;
-      if (scarto > 60) livS = 4 * livN; // stazione diversa: si rimisura il segnale, il fondo resta
+      if (scarto > 60) stretto.livS = 4 * stretto.livN; // stazione diversa: si rimisura il segnale, il fondo resta
     }
   }
   return {
     get fs() { return fs; },
     stato() {
-      return {tono: imp.tono, ppm: Math.round(1.2 / int.punto), rapportoDb, tonoDb, presente, segnale, acceso: int.acceso,
-        autoTono: imp.autoTono, sogliaDb: imp.sogliaDb, sogliaLettera: int.sogliaLettera, sogliaParola: int.sogliaParola};
+      return {tono: modo === "largo" ? tonoLargo : imp.tono, modo, ppm: Math.round(1.2 / (modo === "stretto" ? intS : intL).punto), rapportoDb, tonoDb, presente: presente || modo === "largo" && segnale, segnale, acceso: (modo === "stretto" ? intS : intL).acceso,
+        autoTono: imp.autoTono, sogliaDb: imp.sogliaDb, sogliaLettera: intS.sogliaLettera, sogliaParola: intS.sogliaParola};
     },
     imposta(n) {
       const prima = imp.tono;
       Object.assign(imp, n);
-      if (n.tono !== undefined && Math.abs(n.tono - prima) > 60) livS = 4 * livN;
+      if (n.tono !== undefined && Math.abs(n.tono - prima) > 60) stretto.livS = 4 * stretto.livN;
     },
     // Toccando la cascata: si aggancia il picco più vicino entro ±60 Hz.
     aggancia(f) {
@@ -445,10 +509,10 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
       const im = cercaPicco(m, f - 60, f + 60);
       const fondo = mediana(m.subarray(Math.floor(imp.min / r), Math.ceil(imp.max / r))) || 1e-12;
       imp.tono = m[im] / fondo > 10 ? piccoFine(m, im) : f;
-      imp.autoTono = false; livS = 4 * livN;
+      imp.autoTono = false; stretto.livS = 4 * stretto.livN; modo = "stretto";
       return imp.tono;
     },
-    azzera() { int.azzera(); },
+    azzera() { intS.azzera(); intL.azzera(); intS.prendi(); intL.prendi(); testoS = testoL = ""; tappe.length = 0; ultimoCambio = tempo; uscitaExtra = null; },
     // Restituisce l'uscita a correzioni {togli, metti} (vedi applica).
     elabora(campioni) {
       const x = dec.elabora(campioni);
@@ -457,6 +521,7 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
       for (let i = 0; i < x.length; i++) {
         const v = ritardo[ri]; ritardo[ri] = x[i]; ri = ri + 1 === RIT ? 0 : ri + 1;
         if (riempito < RIT) { riempito++; continue; }
+        campioneLargo(v);
         fase += w; if (fase > 1e4) fase %= 2 * Math.PI;
         accI += v * Math.cos(fase); accQ -= v * Math.sin(fase);
         if (++k >= passo) {
@@ -468,8 +533,26 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
         }
       }
       campioniRicerca += x.length; tempo += x.length / fs;
-      if (campioniRicerca >= fs / 16 && spettro.blocchi >= 4) { campioniRicerca = 0; sintonia(); }
-      return int.prendi();
+      if (campioniRicerca >= fs / 16 && spettro.blocchi >= 4) { campioniRicerca = 0; sintonia(); scegliModo(); }
+      const rS = intS.prendi(), rL = intL.prendi();
+      testoS = applica(testoS, rS); testoL = applica(testoL, rL);
+      if (!tappe.length || tempo - tappe[tappe.length - 1].t >= 1) { tappe.push({t: tempo, lS: testoS.length, lL: testoL.length}); if (tappe.length > 40) tappe.shift(); }
+      // Testi lunghi: si tiene la coda (le tappe si spostano con lei).
+      for (const [chiave, l] of [["S", testoS.length], ["L", testoL.length]]) if (l > 6000) {
+        const via = l - 3000;
+        if (chiave === "S") testoS = testoS.slice(via); else testoL = testoL.slice(via);
+        for (const t of tappe) t["l" + chiave] = Math.max(0, t["l" + chiave] - via);
+      }
+      let r = modo === "stretto" ? rS : rL;
+      if (uscitaExtra) {
+        // Cambio di rivelatore: prima si sostituisce la coda del vecchio con quella del nuovo, poi si
+        // applica quello che il nuovo ha aggiunto in quest'ultimo pezzo (le due correzioni in una sola).
+        const e = uscitaExtra; uscitaExtra = null;
+        r = r.togli <= e.metti.length
+          ? {togli: e.togli, metti: e.metti.slice(0, e.metti.length - r.togli) + r.metti}
+          : {togli: e.togli + r.togli - e.metti.length, metti: r.metti};
+      }
+      return r;
     }
   };
 }

@@ -1,11 +1,11 @@
 // RR Radio · Round Robin Labs: decodifica CW e RTTY senza internet, aiuto alla trasmissione Morse a mano.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2.2";
-import {nuovoRtty} from "./rtty.mjs?v=0.2.2";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2.2";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2.2";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.2.2";
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2.3";
+import {nuovoRtty} from "./rtty.mjs?v=0.2.3";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2.3";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2.3";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.2.3";
 
-const VERSIONE = "0.2.2";
+const VERSIONE = "0.2.3";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -13,7 +13,7 @@ const FMIN = 200, FMAX = 3000;
 // ---------- impostazioni salvate sul telefono ----------
 const imp = Object.assign({
   scheda: "cw", cwSotto: "ricevi", mio: "IU1XJQ", suo: "", ppmTx: 12, ripeti: true, suono: true, vibra: false,
-  messaggio: "", tonoTx: 700, attesaTx: 3, esModo: "tasto", esFrase: "", esTipo: "gruppi", esLivello: 2, esPpm: 18, esPause: true, esGiuste: 0, esTotali: 0, cwAuto: true, cwSoglia: 8, rtShift: "auto", rtBaud: "auto", rtVerso: "auto", rtCentro: "auto"
+  messaggio: "", tonoTx: 700, attesaTx: 3, esModo: "tasto", esFrase: "", esTipo: "gruppi", esLivello: 2, esPpm: 18, esPause: true, esGiuste: 0, esTotali: 0, cwAuto: true, cwSoglia: 8, cwRivelatore: "auto", rtShift: "auto", rtBaud: "auto", rtVerso: "auto", rtCentro: "auto"
 }, (() => { try { return JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { return {}; } })());
 const salvaImp = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(imp)); } catch { /* memoria non disponibile */ } };
 
@@ -82,7 +82,7 @@ let fsAttuale = 0, cw = null, rtty = null;
 function preparaDecodificatori(fs) {
   if (fs === fsAttuale && cw) return;
   fsAttuale = fs;
-  cw = nuovoDecodificatoreCw(fs, {autoTono: imp.cwAuto, sogliaDb: imp.cwSoglia});
+  cw = nuovoDecodificatoreCw(fs, {autoTono: imp.cwAuto, sogliaDb: imp.cwSoglia, rivelatore: imp.cwRivelatore});
   rtty = nuovoRtty(fs, opzioniRtty());
   cascata.prepara(fs);
 }
@@ -252,6 +252,33 @@ $("cw-auto").checked = imp.cwAuto;
 $("cw-auto").addEventListener("change", e => { imp.cwAuto = e.target.checked; salvaImp(); cw?.imposta({autoTono: imp.cwAuto}); });
 $("cw-soglia").value = imp.cwSoglia; $("cw-soglia-v").textContent = imp.cwSoglia + " dB";
 $("cw-soglia").addEventListener("input", e => { imp.cwSoglia = +e.target.value; $("cw-soglia-v").textContent = imp.cwSoglia + " dB"; salvaImp(); cw?.imposta({sogliaDb: imp.cwSoglia}); });
+
+$("cw-rivelatore").value = imp.cwRivelatore;
+$("cw-rivelatore").addEventListener("change", e => { imp.cwRivelatore = e.target.value; salvaImp(); cw?.imposta({rivelatore: imp.cwRivelatore}); });
+// Prova col telefono: suona una frase in Morse dall'altoparlante e la legge dal microfono dello stesso telefono.
+const FRASE_PROVA = "CQ CQ DE IU1XJQ TUTTO BENE 73";
+let provaInCorso = false;
+$("cw-prova").addEventListener("click", async () => {
+  if (provaInCorso) return;
+  if (!inAscolto) await avviaAscolto();
+  if (!inAscolto) return;
+  provaInCorso = true; $("cw-prova").textContent = "… in prova";
+  const box = $("cw-esito-prova"); box.hidden = false; box.textContent = "Ascolta: il telefono suona «" + FRASE_PROVA + "» a 15 ppm.";
+  const inizio = $("cw-testo").textContent.length;
+  const seq = tempi(inMorse(FRASE_PROVA), 15);
+  const c = contesto();
+  pianifica(c, seq, c.currentTime + 0.8, {f: 800, volume: 0.8});
+  setTimeout(() => {
+    const letto = $("cw-testo").textContent.slice(inizio).trim();
+    const r = confronta(FRASE_PROVA.replace(/\s/g, ""), letto.replace(/\s/g, ""));
+    coloraConfronto(box, r, true);
+    const sm = document.createElement("small");
+    sm.textContent = `Letto: «${letto || "niente"}». ${r.giuste} lettere giuste su ${r.lettere}.` +
+      (r.percento < 90 ? " Alza il volume, togli i rumori vicini e riprova; il telefono non deve essere in modalità silenziosa." : " Il ricevitore funziona.");
+    box.append(sm);
+    provaInCorso = false; $("cw-prova").textContent = "▶ PROVA COL TELEFONO";
+  }, (durataTotale(seq) + 3.5) * 1000);
+});
 
 // ---------- impostazioni RTTY ----------
 for (const [id, chiave] of [["rt-sel-shift", "rtShift"], ["rt-sel-baud", "rtBaud"], ["rt-sel-verso", "rtVerso"], ["rt-sel-centro", "rtCentro"]]) {

@@ -5,6 +5,12 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.2.3 (20/12/2026)
+
+- Ricezione dall'altoparlante (video, un'altra radio nella stanza): la soglia non scende mai più di 6 dB sotto il segnale, così la coda dell'eco della stanza non riempie più le pause. Nuove prove: eco corta e mano a 18 ppm, eco lunga con volume automatico e mano a 13 ppm (100% delle lettere).
+- Due rivelatori insieme: «radio» (tono fisso, filtro stretto) e «fischio o tono che cambia» (la nota più forte istante per istante fra 300 e 3.000 Hz). In automatico si usa quello della radio; il secondo si sceglie a mano in RICEVI, o entra da solo se il tono sta fuori dalla banda della radio.
+- **PROVA COL TELEFONO** in RICEVI: il telefono suona una frase in Morse e la rilegge dal suo microfono, con il risultato.
+
 ## Versione 0.2.2 (20/12/2026)
 
 - Esercizio «Batti il tasto»: pulsante **⌫ CANCELLA** (sul computer anche il tasto di cancellazione): toglie la lettera che stai battendo o l'ultima scritta, anche più volte di fila fino a svuotare; quello che si cancella resta cancellato.

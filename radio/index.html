@@ -7,12 +7,12 @@
 <title>RR Radio · Round Robin Labs</title>
 <link rel="icon" href="./round-robin-logo.png" type="image/png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./radio.css?v=0.2.2">
+<link rel="stylesheet" href="./radio.css?v=0.2.3">
 </head>
 <body>
 <header class="testata">
   <img src="./round-robin-logo.png" alt="" class="logo">
-  <div class="titolo"><strong>RR Radio</strong><small>Round Robin Labs™ · <span id="versione">versione 0.2.2</span></small></div>
+  <div class="titolo"><strong>RR Radio</strong><small>Round Robin Labs™ · <span id="versione">versione 0.2.3</span></small></div>
   <button type="button" id="btn-ascolto" class="ascolto">▶ ASCOLTA</button>
 </header>
 
@@ -46,6 +46,11 @@
       <span>segnale <b id="cw-db">—</b></span>
     </div>
     <div class="testo-box"><pre id="cw-testo" class="testo" aria-live="polite"></pre></div>
+    <div id="cw-esito-prova" class="esito" hidden></div>
+    <div class="campi">
+      <label>Che cosa ascolti <select id="cw-rivelatore"><option value="auto">radio (automatico)</option><option value="largo">fischio o tono che cambia</option></select></label>
+      <label>Prova <button type="button" id="cw-prova" class="piccolo pieno">▶ PROVA COL TELEFONO</button></label>
+    </div>
     <div class="comandi">
       <label class="interruttore"><input type="checkbox" id="cw-auto" checked> cerca da solo la stazione più forte</label>
     </div>
@@ -57,7 +62,7 @@
       <button type="button" data-azione="salva" data-testo="cw-testo">Salva</button>
       <button type="button" data-azione="pulisci" data-testo="cw-testo">Pulisci</button>
     </div>
-    <p class="nota">Radio in CW o in USB, tono fra 300 e 1.200 Hz. Tocca la cascata sulla stazione da leggere: l'app la aggancia e la segue. Legge sia una macchina sia una mano umana: misura da sé punti, linee e pause di chi trasmette e all'inizio di ogni trasmissione rilegge e corregge. Il segno · è una lettera non riconosciuta.</p>
+    <p class="nota">Radio in CW o in USB, tono fra 300 e 1.200 Hz. Tocca la cascata sulla stazione da leggere: l'app la aggancia e la segue. Legge sia una macchina sia una mano umana: misura da sé punti, linee e pause di chi trasmette e all'inizio di ogni trasmissione rilegge e corregge. Il segno · è una lettera non riconosciuta. <b>Prova col telefono</b>: il telefono suona una frase in Morse e la legge col suo microfono; il risultato compare sopra. Per provare fischiando scegli «fischio o tono che cambia»: un fischio cambia nota da un segno all'altro, la radio no.</p>
   </div>
 
   <div id="cw-trasmetti" hidden>
@@ -218,6 +223,6 @@
   <p class="nota">Nessun dato esce dal telefono: l'audio si elabora solo qui.</p>
 </main>
 
-<script type="module" src="./js/app.mjs?v=0.2.2"></script>
+<script type="module" src="./js/app.mjs?v=0.2.3"></script>
 </body>
 </html>

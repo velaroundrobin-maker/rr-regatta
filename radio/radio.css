@@ -114,3 +114,4 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .incorso #es-segni{font:900 30px/1 ui-monospace,monospace;letter-spacing:4px;min-width:6ch}
 .incorso .barra{flex:1;height:10px;background:#222;border-radius:5px;overflow:hidden}
 .incorso .barra i{display:block;height:100%;width:0;background:var(--rosso)}
+.piccolo.pieno{width:100%;min-height:46px;font-size:14px}
