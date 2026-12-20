@@ -153,9 +153,9 @@ function dueGruppi(lg, rapporto, minimo = lg.length >= 8 ? 2 : 1, maxAlti = 1) {
 // e delle pause (dentro la lettera, fra lettere, fra parole) di chi trasmette, macchina o mano umana.
 // All'inizio di ogni trasmissione, finché la mano non è conosciuta, rilegge tutto da capo e corregge.
 // L'uscita è a correzioni: prendi() → {togli: caratteri da togliere in fondo, metti: testo da aggiungere}.
-export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto, ricalcoloIniziale = 40} = {}) {
+export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto, ricalcoloIniziale = 40, lettera0 = 2.2, parola0 = 5} = {}) {
   let punto = p0, sogliaLinea = 2 * p0;      // secondi
-  let sogliaLettera = 2.2, sogliaParola = 5; // in punti
+  let sogliaLettera = lettera0, sogliaParola = parola0; // in punti
   let acceso = false, durata = 0, candidato = 0;
   let codice = "", ultimoCodice = "", spazioMesso = true;
   const accese = [], pause = [];
@@ -177,15 +177,25 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
     const nuovo = limita(v, 0.02, 0.45);
     if (Math.abs(nuovo - punto) / punto > 0.01) { punto = nuovo; quandoCambiaPunto?.(punto); } else punto = nuovo;
   }
+  // Segni tutti uguali (solo punti o solo linee, come in «O» o «S»): non c'è un altro gruppo con cui
+  // confrontarli. Si decide così: oltre 0,2 s è una linea, sotto 0,1 s un punto (sono i tempi di una
+  // mano umana); in mezzo si guarda la pausa fra i segni della stessa lettera, che vale un punto:
+  // un segno lungo almeno il doppio della pausa è una linea.
   function stimaSingola() {
     const c = Math.exp(media(accese.slice(-8).map(Math.log)));
-    impostaPunto(0.6 * punto + 0.4 * (c < sogliaLinea ? c : c / 3));
-    sogliaLinea = 2 * punto;
+    const interne = pause.filter(g => g * punto < 2.5 * c).map(g => g * punto);
+    let linea;
+    if (c >= 0.2) linea = true;
+    else if (c <= 0.1) linea = false;
+    else if (interne.length) linea = c / mediana(interne) >= 1.6;
+    else linea = c >= sogliaLinea;
+    impostaPunto(0.5 * punto + 0.5 * (linea ? c / 3 : c));
+    sogliaLinea = linea ? Math.min(0.7 * c, 2 * punto) : Math.max(1.6 * c, 2 * punto);
   }
   function aggiornaAccese(sec) {
     if (sec < 0.35 * Math.min(punto, sogliaLinea / 2) && accese.length >= 4) return; // disturbo, non fa statistica
     accese.push(sec); if (accese.length > 30) accese.shift();
-    const g = accese.length >= 3 ? dueGruppi(accese.map(Math.log), 1.8) : null;
+    const g = accese.length >= 3 ? dueGruppi(accese.map(Math.log), 1.5) : null;
     if (!g) { stimaSingola(); return; }
     const cP = Math.exp(g.a), cL = Math.exp(g.b);
     sogliaLinea = Math.sqrt(cP * cL);
@@ -195,9 +205,9 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
     const g = sec / punto;
     if (g > 150 || g < 0.2) return;
     pause.push(g); if (pause.length > 60) pause.shift();
-    if (pause.length < 4) return;
+    if (pause.length < 8) return; // con poche pause si tengono le soglie di partenza
     const lg = pause.map(Math.log);
-    const d = dueGruppi(lg, 1.6);
+    const d = dueGruppi(lg, 1.6, 3);
     if (!d) return;
     sogliaLettera = limita(Math.exp(d.confine), 1.5, 10);
     // Pause lunghe: la loro mediana è una pausa fra lettere (le pause fra parole sono di meno). Le pause
@@ -278,6 +288,9 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
   return {
     get punto() { return punto; }, get acceso() { return acceso; }, get sogliaLinea() { return sogliaLinea; },
     get sogliaLettera() { return sogliaLettera; }, get sogliaParola() { return sogliaParola; },
+    // Per mostrare la lettera mentre si batte: segni già battuti e quanto manca alla chiusura (0-1).
+    get inCorso() { return codice; },
+    get chiusura() { return codice && !acceso ? Math.min(1, durata / 1000 / (sogliaLettera * punto)) : 0; },
     // ora = acceso adesso; ms = tempo passato dall'ultima chiamata.
     avanza(ora, ms = 1) {
       durata += ms;

@@ -5,6 +5,12 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.2.1 (20/12/2026)
+
+- Punti e linee sempre staccati (● ▬ ▬): prima due linee vicine sembravano una sola, e M pareva T, O pareva una linea, P pareva R, Q pareva K. L'app leggeva giusto; era sbagliato il disegno.
+- Esercizio «Batti il tasto»: sopra il tasto si vedono i segni della lettera mentre la batti e una barra che si riempie nella pausa (piena = lettera chiusa); partenza più paziente (8 ppm, pause fra lettere più lunghe).
+- Segni tutti uguali (O, M, S, H): linea se dura più di 0,2 s, punto sotto 0,1 s, in mezzo si confronta con le pause dentro la lettera; punti e linee si separano già con un rapporto di 1,5 (mano principiante).
+
 ## Versione 0.2 (19/12/2026) — CW rifatto e provato a tappeto
 
 - **Ricezione CW** riscritta: legge una macchina e una mano umana. Separa da sé punti e linee (anche linee corte 1:2,3 o lunghe 1:4,5, segni pesanti) e le pause dentro la lettera, fra lettere e fra parole (anche le pause allungate degli esercizi, Farnsworth); all'inizio di ogni trasmissione rilegge tutto e corregge; riunisce le lettere spezzate da un'esitazione; ignora le portanti lunghe (sintonia). Il tono si vede 250 ms prima, così il primo segno non si perde. Soglia fra «segnale» e «fondo» che segue l'evanescenza. Tocco sulla cascata = aggancio della stazione più vicina, poi seguita entro ±50 Hz; un'altra stazione più forte non porta via l'aggancio.

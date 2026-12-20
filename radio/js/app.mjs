@@ -1,11 +1,11 @@
 // RR Radio · Round Robin Labs: decodifica CW e RTTY senza internet, aiuto alla trasmissione Morse a mano.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2";
-import {nuovoRtty} from "./rtty.mjs?v=0.2";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.2";
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2.1";
+import {nuovoRtty} from "./rtty.mjs?v=0.2.1";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2.1";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2.1";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.2.1";
 
-const VERSIONE = "0.2";
+const VERSIONE = "0.2.1";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -313,7 +313,9 @@ $("file-audio").addEventListener("change", async e => {
 document.querySelectorAll("[data-scheda]").forEach(b => b.addEventListener("click", () => { if (b.dataset.scheda !== "info") mostraScheda.ultima = b.dataset.scheda; }));
 
 // ---------- trasmissione: traduzione, a mano o suonata dal telefono ----------
-const simboli = codice => [...codice].map(e => e === "." ? "●" : "▬").join("");
+// Punti e linee sempre staccati: due linee attaccate sembrerebbero una linea sola (M come T, P come R).
+const segnoDi = e => e === "." ? "●" : "▬";
+const simboli = codice => [...codice].map(segnoDi).join(" ");
 const tx = {segni: [], invio: [], lettere: [], chip: [], i: 0, modo: null, t0: 0, suono: null, raf: 0, mostrata: false, ultimo: -1, prova: null};
 $("tx-mio").value = imp.mio; $("tx-suo").value = imp.suo; $("tx-testo").value = imp.messaggio;
 $("tx-ppm").value = imp.ppmTx; $("tx-ppm-v").textContent = imp.ppmTx + " ppm";
@@ -397,7 +399,7 @@ function mostraLettera(k, fatti = 0) {
   const s = tx.invio[k];
   $("tx-lettera").textContent = s ? s.testo : "—";
   const cod = $("tx-codice"); cod.innerHTML = "";
-  if (s) [...simboli(s.codice)].forEach((x, j) => { const e = document.createElement("span"); e.textContent = x; if (j < fatti) e.className = "fatto"; cod.append(e); });
+  if (s) [...s.codice].map(segnoDi).forEach((x, j) => { const e = document.createElement("span"); e.textContent = x; if (j < fatti) e.className = "fatto"; cod.append(e); });
   let dove = "";
   if (s) {
     const n = tx.lettere.indexOf(k) + 1;
@@ -528,7 +530,8 @@ function mostraEs(nome) {
 document.querySelectorAll("[data-es]").forEach(b => b.addEventListener("click", () => mostraEs(b.dataset.es)));
 function aiutoFrase() { disegnaChip($("es-aiuto"), inMorse($("es-frase").value), es.chip); }
 function ricominciaEs() {
-  es.int = nuovoInterprete({punto: 1.2 / 10, minimo: 8});
+  // Per chi impara: si parte con calma (8 ppm) e con pause fra lettere più generose; poi l'app impara la mano.
+  es.int = nuovoInterprete({punto: 1.2 / 8, minimo: 8, lettera0: 3});
   es.letto = ""; $("es-letto").textContent = ""; $("es-esito").innerHTML = "";
 }
 function passoTasto() {
@@ -538,6 +541,10 @@ function passoTasto() {
   es.int.avanza(es.giu, dt);
   const r = es.int.prendi();
   if (r.togli || r.metti) { es.letto = applicaSicuro(es.letto, r); $("es-letto").textContent = es.letto; valutaEs(); }
+  // La lettera che stai battendo, segno per segno, e la barra della pausa che la chiude.
+  const c = es.int.inCorso;
+  $("es-segni").textContent = c ? simboli(c) : (es.giu ? "…" : "");
+  $("es-barra").style.width = Math.round(100 * es.int.chiusura) + "%";
 }
 function coloraConfronto(box, r, mostraAtteso) {
   box.innerHTML = "";

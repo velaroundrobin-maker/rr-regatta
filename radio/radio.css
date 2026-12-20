@@ -67,7 +67,7 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .lampada{margin-top:10px;border:3px solid var(--linea);border-radius:14px;background:#000;padding:8px 10px;text-align:center;transition:background .02s}
 .lampada.acceso{background:var(--bianco);color:#000;border-color:var(--bianco)}
 .lettera{font:900 64px/1 system-ui,sans-serif;min-height:66px}
-.codice{font:900 46px/1 ui-monospace,monospace;letter-spacing:10px;min-height:50px;margin-top:4px}
+.codice{font:900 46px/1 ui-monospace,monospace;min-height:50px;margin-top:4px;display:flex;justify-content:center;gap:16px}
 .codice .fatto{opacity:.3}
 .dove{font-size:13px;font-weight:700;color:var(--grigio);min-height:18px}
 .lampada.acceso .dove{color:#333}
@@ -103,10 +103,14 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .traduzione .parola{display:flex;flex-wrap:wrap;gap:4px}
 .traduzione .segno{display:flex;flex-direction:column;align-items:center;min-width:30px;padding:2px 4px;border-radius:6px;border:1px solid #2a2a2a}
 .traduzione .segno b{font:900 20px/1.1 system-ui,sans-serif}
-.traduzione .segno i{font:900 13px/1.2 ui-monospace,monospace;font-style:normal;letter-spacing:1px;white-space:nowrap}
+.traduzione .segno i{font:900 13px/1.2 ui-monospace,monospace;font-style:normal;letter-spacing:0;word-spacing:2px;white-space:nowrap}
 .traduzione .segno.ora{background:var(--rosso);border-color:var(--rosso)}
 .traduzione .segno.fatto{opacity:.35}
 .traduzione.piccola .segno b{font-size:16px}
 .traduzione.piccola .segno i{font-size:12px}
 .traduzione .vuoto{color:var(--grigio);font-size:14px}
 .lampada.attesa{border-color:var(--rosso)}
+.incorso{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:40px}
+.incorso #es-segni{font:900 30px/1 ui-monospace,monospace;letter-spacing:4px;min-width:6ch}
+.incorso .barra{flex:1;height:10px;background:#222;border-radius:5px;overflow:hidden}
+.incorso .barra i{display:block;height:100%;width:0;background:var(--rosso)}
