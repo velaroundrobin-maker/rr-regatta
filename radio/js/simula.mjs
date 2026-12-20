@@ -1,7 +1,7 @@
 // RR Radio · simulatore di CW per le prove: una macchina perfetta oppure una mano umana
 // (irregolare, con linee più o meno lunghe, pause lunghe, esitazioni, velocità che cambia),
 // e il canale radio (rumore, evanescenza, deriva del tono, un'altra stazione vicina).
-import {inMorse, durataPunto} from "./morse.mjs?v=0.2.3";
+import {inMorse, durataPunto} from "./morse.mjs?v=0.2.4";
 
 export function casuale(seme = 1) {
   let s = (seme >>> 0) || 1;
@@ -49,7 +49,10 @@ export function eventiCw(testo, {
 export function audioCw(eventi, {
   fs = 48000, f = 700, ampiezza = 0.5, inizio = 0.6, fine = 1.5, rampaMs = 5,
   derivaTono = 0, qsbDb = 0, qsbPeriodo = 5, rumore = 0, seme = 3,
-  disturbo = null // {f, ampiezza, eventi}: un'altra stazione CW
+  disturbo = null, // {f, ampiezza, eventi}: un'altra stazione CW
+  // Registrazione fatta in stazione mentre si trasmette: il tono locale è pulito, il ricevitore resta muto
+  // per «muto» secondi dopo ogni segno e poi lascia passare il rumore della banda (filtro CW stretto).
+  ricevitore = null // {ampiezza, muto, banda}
 } = {}) {
   const totale = inizio + eventi.reduce((a, e) => a + e.sec, 0) + fine;
   const n = Math.round(totale * fs);
@@ -73,6 +76,23 @@ export function audioCw(eventi, {
   };
   scrivi(eventi, f, ampiezza, inizio, derivaTono);
   if (disturbo) scrivi(disturbo.eventi, disturbo.f, disturbo.ampiezza, disturbo.inizio ?? 0.2, 0);
+  if (ricevitore) {
+    const {ampiezza: ar = 0.15, muto = 0.12, banda = 200} = ricevitore;
+    const rnd = casuale(seme + 1), r = Math.exp(-Math.PI * banda / fs), c = 2 * r * Math.cos(2 * Math.PI * f / fs);
+    let y1 = 0, y2 = 0, t = Math.round(inizio * fs), q = 0;
+    const aperto = new Uint8Array(n).fill(1), y = new Float32Array(n);
+    for (const e of eventi) {
+      const m = Math.round(e.sec * fs);
+      if (e.acceso) for (let i = Math.max(0, t); i < Math.min(n, t + m + Math.round(muto * fs)); i++) aperto[i] = 0;
+      t += m;
+    }
+    for (let i = 0; i < n; i++) {
+      const x = Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+      y[i] = x + c * y1 - r * r * y2; y2 = y1; y1 = y[i]; q += y[i] * y[i];
+    }
+    const g = ar / Math.sqrt(q / n); // «ampiezza» = valore efficace del rumore
+    for (let i = 0; i < n; i++) if (aperto[i]) out[i] += g * y[i];
+  }
   if (rumore) {
     const rnd = casuale(seme);
     for (let i = 0; i < n; i++) out[i] += rumore * Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());

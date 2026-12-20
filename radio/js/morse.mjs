@@ -153,7 +153,7 @@ function dueGruppi(lg, rapporto, minimo = lg.length >= 8 ? 2 : 1, maxAlti = 1) {
 // e delle pause (dentro la lettera, fra lettere, fra parole) di chi trasmette, macchina o mano umana.
 // All'inizio di ogni trasmissione, finché la mano non è conosciuta, rilegge tutto da capo e corregge.
 // L'uscita è a correzioni: prendi() → {togli: caratteri da togliere in fondo, metti: testo da aggiungere}.
-export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto, ricalcoloIniziale = 40, lettera0 = 2.2, parola0 = 5} = {}) {
+export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto, ricalcoloIniziale = 40, lettera0 = 2.2, parola0 = 5, scartaBrevi = 0.45} = {}) {
   let punto = p0, sogliaLinea = 2 * p0;      // secondi
   let sogliaLettera = lettera0, sogliaParola = parola0; // in punti
   let acceso = false, durata = 0, candidato = 0;
@@ -161,6 +161,10 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
   const accese = [], pause = [];
   let uscita = "", base = 0, consegnato = 0, sporco = 0; // indici assoluti nel testo
   let eventi = [], inizioTx = 0, elementiTx = 0;
+  // L'ultima pausa chiusa: se il segno che la segue si rivela un disturbo, la pausa riprende da lì.
+  let pausaPrima = 0, pausaContata = false, pausaInEventi = false;
+  // L'ultimo segno chiuso: se la pausa che lo segue è solo un buco (un'eco, un'evanescenza), il segno continua.
+  let segnoPrima = 0, segnoScritto = false, segnoContato = false, segnoInEventi = false;
   const lunghezza = () => base + uscita.length;
 
   function sostituisci(da, t) {
@@ -193,22 +197,23 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
     sogliaLinea = linea ? Math.min(0.7 * c, 2 * punto) : Math.max(1.6 * c, 2 * punto);
   }
   function aggiornaAccese(sec) {
-    if (sec < 0.35 * Math.min(punto, sogliaLinea / 2) && accese.length >= 4) return; // disturbo, non fa statistica
+    if (sec < 0.35 * Math.min(punto, sogliaLinea / 2) && accese.length >= 4) return false; // disturbo, non fa statistica
     accese.push(sec); if (accese.length > 30) accese.shift();
     const g = accese.length >= 3 ? dueGruppi(accese.map(Math.log), 1.5) : null;
-    if (!g) { stimaSingola(); return; }
+    if (!g) { stimaSingola(); return true; }
     const cP = Math.exp(g.a), cL = Math.exp(g.b);
     sogliaLinea = Math.sqrt(cP * cL);
     impostaPunto((cP + cL / 3) / 2);
+    return true;
   }
   function aggiornaPause(sec) {
     const g = sec / punto;
-    if (g > 150 || g < 0.2) return;
+    if (g > 150 || g < 0.2) return false;
     pause.push(g); if (pause.length > 60) pause.shift();
-    if (pause.length < 8) return; // con poche pause si tengono le soglie di partenza
+    if (pause.length < 8) return true; // con poche pause si tengono le soglie di partenza
     const lg = pause.map(Math.log);
     let d = dueGruppi(lg, 1.6, 3);
-    if (!d) return;
+    if (!d) return true;
     // Se ci sono anche pause molto lunghe (fra parole, o un esercizio fatto con calma) la prima divisione
     // può mettere insieme pause interne e pause fra lettere: si divide ancora la parte bassa e si tiene
     // la divisione il cui gruppo basso sta attorno a un punto (la pausa dentro la lettera).
@@ -230,6 +235,7 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
     }
     // La soglia delle parole si muove con calma: una pausa strana non la sposta di colpo.
     if (nuova) sogliaParola = pause.length < 12 ? nuova : Math.exp(0.75 * Math.log(sogliaParola) + 0.25 * Math.log(nuova));
+    return true;
   }
   // Rilettura della trasmissione da capo con le soglie di adesso (solo all'inizio).
   function ricalcola(conSpazio) {
@@ -275,17 +281,43 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
     const sec = ms / 1000;
     if (eraAcceso) {
       // Più di due secondi acceso non è Morse (una portante, una sintonia): non si conta.
+      segnoScritto = segnoContato = segnoInEventi = false;
       if (sec > 2) { codice = ""; return; }
-      aggiornaAccese(sec);
+      segnoContato = aggiornaAccese(sec);
       codice += sec < sogliaLinea ? "." : "-";
+      segnoScritto = codice.length <= 9;
       if (codice.length > 9) codice = codice.slice(-9);
-      if (elementiTx <= ricalcoloIniziale) { eventi.push({acceso: true, sec}); elementiTx++; }
+      segnoInEventi = elementiTx <= ricalcoloIniziale;
+      if (segnoInEventi) { eventi.push({acceso: true, sec}); elementiTx++; }
       return;
     }
     // Silenzio lungo: comincia una trasmissione nuova (si rilegge da capo il suo inizio).
+    pausaContata = pausaInEventi = false;
     if (sec > Math.max(8, 3 * sogliaParola * punto)) { eventi = []; elementiTx = 0; inizioTx = lunghezza(); return; }
-    aggiornaPause(sec);
-    if (elementiTx <= ricalcoloIniziale && elementiTx > 0) eventi.push({acceso: false, sec});
+    pausaContata = aggiornaPause(sec);
+    if (elementiTx <= ricalcoloIniziale && elementiTx > 0) { eventi.push({acceso: false, sec}); pausaInEventi = true; }
+  }
+  // Un «segno» molto più corto di un punto, quando la velocità è ormai nota, è un disturbo (un colpo di
+  // rumore fra i segni, frequente con un segnale forte e il filtro stretto della radio): non si scrive e
+  // la pausa in cui è caduto continua come se non ci fosse stato.
+  function disturbo(ms) {
+    return scartaBrevi > 0 && accese.length >= 8 && ms < Math.min(50, 1000 * scartaBrevi * Math.min(punto, sogliaLinea / 2));
+  }
+  // Un buco molto più corto della pausa fra i segni (un'eco che si cancella, un attimo di evanescenza)
+  // non divide il segno in due.
+  function buco(ms) {
+    return scartaBrevi > 0 && accese.length >= 8 && segnoPrima > 0 && ms < Math.min(40, 750 * scartaBrevi * Math.min(punto, sogliaLinea / 2));
+  }
+  function annullaSegno() {
+    if (segnoScritto) codice = codice.slice(0, -1);
+    if (segnoContato) accese.pop();
+    if (segnoInEventi && eventi.length && eventi[eventi.length - 1].acceso) { eventi.pop(); elementiTx--; }
+    segnoScritto = segnoContato = segnoInEventi = false;
+  }
+  function annullaPausa() {
+    if (pausaContata) pause.pop();
+    if (pausaInEventi && eventi.length && !eventi[eventi.length - 1].acceso) eventi.pop();
+    pausaContata = pausaInEventi = false;
   }
   function controllaPausa() {
     if (codice && durata / 1000 > sogliaLettera * punto) emetti();
@@ -303,8 +335,21 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
       if (ora !== acceso) {
         // Il cambio vale solo se dura: impulsi e buchi più brevi del minimo sono disturbi.
         candidato += ms;
-        if (candidato >= Math.max(minimo, punto * 1000 * 0.2)) {
-          chiudi(acceso, durata - candidato);
+        // (al più 30 ms: se la velocità stimata fosse molto più lenta del vero, i segni non sparirebbero)
+        if (candidato >= Math.max(minimo, Math.min(30, punto * 1000 * 0.2))) {
+          const ms = durata - candidato;
+          if (acceso && disturbo(ms)) {
+            annullaPausa();
+            acceso = false; durata = pausaPrima + ms + candidato; candidato = 0; segnoPrima = 0;
+            return;
+          }
+          if (!acceso && buco(ms)) {
+            annullaSegno();
+            acceso = true; durata = segnoPrima + ms + candidato; candidato = 0; pausaPrima = 0;
+            return;
+          }
+          chiudi(acceso, ms);
+          if (acceso) segnoPrima = ms; else pausaPrima = ms;
           acceso = ora; durata = candidato; candidato = 0;
         }
       } else { candidato = 0; if (!acceso) controllaPausa(); }
@@ -329,7 +374,7 @@ export function nuovoInterprete({punto: p0 = 0.06, minimo = 6, quandoCambiaPunto
       sporco = Math.min(sporco, da);
       ultimoCodice = ""; spazioMesso = !uscita.length || /\s$/.test(uscita);
     },
-    azzera() { codice = ""; ultimoCodice = ""; spazioMesso = true; durata = 0; candidato = 0; acceso = false; eventi = []; elementiTx = 0; inizioTx = lunghezza(); }
+    azzera() { segnoPrima = 0; segnoScritto = segnoContato = segnoInEventi = false; pausaPrima = 0; pausaContata = pausaInEventi = false; codice = ""; ultimoCodice = ""; spazioMesso = true; durata = 0; candidato = 0; acceso = false; eventi = []; elementiTx = 0; inizioTx = lunghezza(); }
   };
 }
 // Applica un'uscita a correzioni a un testo.
@@ -360,18 +405,45 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
   // «stretto» = il tono della radio, fisso, con un filtro stretto (il migliore col rumore della radio);
   // «largo» = il tono più forte istante per istante fra 300 e 3.000 Hz, anche se cambia nota (un fischio,
   // un oscillatore che scivola). Si usa quello che separa meglio i segni dal fondo.
-  function nuovoLivello() {
-    const l = {livS: 0, livN: 0, rapportoDb: -99, sopra: false, primi: []};
+  function nuovoLivello(interprete) {
+    const l = {livS: 0, livN: 0, rapportoDb: -99, sopra: false, primi: [], coda: new Float32Array(40), nCoda: 0, pausa: [], tPausa: 0, eraAcceso: false};
+    // Coda dell'eco: quanto resta del segnale dopo la fine di un segno, a 10, 20, … 400 ms (media su
+    // tante pause, senza il pezzo finale dove sta già salendo il segno seguente). In una stanza che
+    // rimbomba (telefono davanti a un altoparlante) è alta: la soglia, in quel momento, sale sopra di lei.
+    const chiudiCoda = finita => {
+      const guardia = finita ? lungFiltro + Math.min(30, interprete.punto * 200) + 5 : 0;
+      const a = l.pausa.length - guardia;
+      if (a > lungFiltro) {
+        l.nCoda++;
+        const v = Math.max(0.1, 1 / l.nCoda);
+        for (let b = 0; b < 40 && b * 10 < a; b++) {
+          let somma = 0, n = 0;
+          for (let i = Math.max(b * 10, lungFiltro); i < Math.min(a, b * 10 + 10); i++) { somma += l.pausa[i]; n++; }
+          if (n) l.coda[b] += v * (somma / n - l.coda[b]);
+        }
+      }
+      l.pausa.length = 0;
+    };
+    l.codaA = t => l.nCoda >= 5 ? l.coda[Math.min(39, Math.max(Math.floor(lungFiltro / 10), Math.floor(t / 10)))] : 0;
     l.aggiorna = (ampiezza, acceso) => {
       if (l.primi.length < 60) {
         l.primi.push(ampiezza);
         if (l.primi.length === 60) { const o = [...l.primi].sort((x, y) => x - y); l.livN = o[15] + 1e-9; l.livS = Math.max(4 * l.livN, o[59]); }
         return false;
       }
+      if (acceso) { if (!l.eraAcceso && l.tPausa) chiudiCoda(true); l.tPausa = 0; }
+      else {
+        if (++l.tPausa <= 400) l.pausa.push(ampiezza);
+        if (l.tPausa === 400) chiudiCoda(false);
+      }
+      l.eraAcceso = acceso;
       // Soglia a metà fra fondo e segnale (in decibel), con un po' di isteresi.
       // Mai più di ~9 dB sotto il segnale: con poco rumore (telefono vicino all'altoparlante) la coda
-      // dell'eco della stanza resterebbe sopra la soglia e riempirebbe le pause.
-      l.sopra = ampiezza > Math.max(Math.sqrt(l.livS * l.livN), 0.5 * l.livS) * (acceso ? 0.8 : 1.2);
+      // dell'eco della stanza resterebbe sopra la soglia e riempirebbe le pause. E sopra la coda dell'eco.
+      const base = Math.max(Math.sqrt(l.livS * l.livN), 0.5 * l.livS);
+      const codaOn = l.codaA(l.tPausa), codaOff = l.codaA(0);
+      const soglia = acceso ? Math.max(0.8 * base, Math.min(1.8 * codaOff, 0.5 * l.livS)) : Math.max(1.2 * base, Math.min(3 * codaOn, 0.7 * l.livS));
+      l.sopra = ampiezza > soglia;
       if (l.sopra) l.livS += (ampiezza > l.livS ? 0.05 : 0.01) * (ampiezza - l.livS); // segue i segni e l'evanescenza
       else l.livN += (ampiezza < l.livN ? 0.01 : 0.003) * (ampiezza - l.livN);       // il fondo, solo fra i segni
       l.livS = Math.max(l.livS * 0.99985, 2 * l.livN);                                // senza segni il segnale scende piano
@@ -380,7 +452,7 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
     };
     return l;
   }
-  const stretto = nuovoLivello(), largo = nuovoLivello();
+  const stretto = nuovoLivello(intS), largo = nuovoLivello(intL);
   let contaNote = 0;
   let modo = "stretto", contaModo = 0, rapportoDb = -99, segnale = false, ultimoLargo = 0, tonoLargo = 0;
   // Rivelatore largo: spettro di 16 ms ogni 2 ms, si prende la riga più forte nella banda.
@@ -450,7 +522,7 @@ export function nuovoDecodificatoreCw(fsIn, opzioni = {}) {
     if (segL && largo.sopra && (contaNote = (contaNote + 1) % 4) === 0) { noteSegni.push(tonoLargo); if (noteSegni.length > 150) noteSegni.shift(); }
     rapportoDb = modo === "stretto" ? stretto.rapportoDb : largo.rapportoDb;
     segnale = modo === "stretto" ? segS : segL;
-    imp.traccia?.(modo === "stretto" ? segS && stretto.sopra : segL && largo.sopra, ampiezza, stretto.livS, stretto.livN);
+    imp.traccia?.(modo === "stretto" ? segS && stretto.sopra : segL && largo.sopra, ampiezza, stretto.livS, stretto.livN, stretto.codaA(0), intS.punto);
   }
   // Potenza dello spettro medio vicino a una frequenza (±1 riga).
   const potenza = (m, f) => { const i = Math.round(f / r); let p = 0; for (let j = i - 1; j <= i + 1; j++) p = Math.max(p, m[j] || 0); return p; };

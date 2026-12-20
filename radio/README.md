@@ -5,6 +5,16 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.2.4 (20/12/2026) — provata su QSO veri
+
+- Prove su tre QSO veri registrati in aria (archivio pubblico di IZ4KBW su Google Drive, 18/11/2025): un QSO col paddle a 15 ppm, un QSO a tre stazioni da 15 a 45 ppm, un QSO di un'ora col tasto verticale. I file non sono nel repository; gli strumenti di prova sì, fuori dal repository.
+- Colpi di rumore nelle pause: un «segno» molto più corto di un punto, quando la velocità è nota, non si scrive e la pausa continua (prima diventava un punto in più). Così anche i buchi brevissimi dentro un segno.
+- Eco della stanza: l'app misura quanto rimbomba il segnale dopo ogni segno (a 10, 20 … 400 ms) e in quel momento tiene la soglia sopra la coda.
+- Il filtro dei disturbi non supera più 30 ms: una velocità stimata troppo lenta non può più cancellare i punti veri e bloccarsi.
+- Nell'esercizio col tasto sullo schermo ogni tocco conta, anche rapidissimo.
+- Punteggio di leggibilità sui QSO veri (lettere in parole italiane o abbreviazioni): dal 57% al 64% medio; il QSO col tasto verticale dal 45% al 61%. Col telefono davanti a un altoparlante, eco media: dal 56% al 62%.
+- Nuova prova nel banco: «registrata in stazione», tono pulito con il rumore della banda nelle pause (come nel QSO vero col tasto verticale).
+
 ## Versione 0.2.3 (20/12/2026)
 
 - Ricezione dall'altoparlante (video, un'altra radio nella stanza): la soglia non scende mai più di 6 dB sotto il segnale, così la coda dell'eco della stanza non riempie più le pause. Nuove prove: eco corta e mano a 18 ppm, eco lunga con volume automatico e mano a 13 ppm (100% delle lettere).

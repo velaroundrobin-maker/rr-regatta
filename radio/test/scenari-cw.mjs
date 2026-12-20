@@ -33,6 +33,7 @@ export const SCENARI = [
   {nome: "deriva del tono 60 Hz", ev: {ppm: 15, irregolarita: 0.1}, can: {...base, derivaTono: 60}},
   {nome: "dall'altoparlante: eco corta, mano 18 ppm", ev: {ppm: 18, irregolarita: 0.2, rapportoLinea: 3.3, pausaLettera: 1.3}, can: {rumore: 0}, stanza: {eco: 0.4, coda: 0.06}},
   {nome: "dall'altoparlante: eco lunga e volume automatico, mano 13 ppm", ev: {ppm: 13, irregolarita: 0.25, pausaLettera: 1.6, pausaParola: 1.4}, can: {rumore: 0}, stanza: {eco: 0.6, coda: 0.15, agc: true}},
+  {nome: "registrata in stazione: rumore della banda fra i segni, mano 13 ppm", ev: {ppm: 13, irregolarita: 0.25, rapportoLinea: 3.3}, can: {ampiezza: 0.5, rumore: 0, f: 550, ricevitore: {ampiezza: 0.3, muto: 0.12, banda: 200}}},
   {nome: "altra stazione a 150 Hz, -6 dB", ev: {ppm: 15, irregolarita: 0.1}, can: {...base, disturbo: {f: 850, ampiezza: 0.25, eventi: eventiCw("TEST TEST DE IZ1ZZZ ".repeat(8), {ppm: 22, seme: 9})}}},
 ];
 

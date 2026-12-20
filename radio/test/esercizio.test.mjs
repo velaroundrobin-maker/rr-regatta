@@ -38,7 +38,7 @@ function batti(it, eventi, t = "") {
   for (const [a, ms] of eventi) { for (let r = ms; r > 0; r -= 20) it.avanza(a, Math.min(20, r)); t = applica(t, it.prendi()); }
   return t;
 }
-const nuovo = () => nuovoInterprete({punto: 1.2 / 8, minimo: 8, lettera0: 3});
+const nuovo = () => nuovoInterprete({punto: 1.2 / 8, minimo: 8, lettera0: 3, scartaBrevi: 0});
 test("tasto: O, M, N, P, Q, K battute da un principiante (linee lunghe, pause fra i segni lunghe)", () => {
   const segni = {O: "---", M: "--", N: "-.", P: ".--.", Q: "--.-", K: "-.-", T: "-", R: ".-."};
   for (const [linea, punto, pausa] of [[300, 100, 150], [500, 150, 300], [700, 200, 450]]) {

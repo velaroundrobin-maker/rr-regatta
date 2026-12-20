@@ -1,11 +1,11 @@
 // RR Radio · Round Robin Labs: decodifica CW e RTTY senza internet, aiuto alla trasmissione Morse a mano.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2.3";
-import {nuovoRtty} from "./rtty.mjs?v=0.2.3";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2.3";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2.3";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.2.3";
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2.4";
+import {nuovoRtty} from "./rtty.mjs?v=0.2.4";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2.4";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2.4";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.2.4";
 
-const VERSIONE = "0.2.3";
+const VERSIONE = "0.2.4";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -558,7 +558,8 @@ document.querySelectorAll("[data-es]").forEach(b => b.addEventListener("click", 
 function aiutoFrase() { disegnaChip($("es-aiuto"), inMorse($("es-frase").value), es.chip); }
 function ricominciaEs() {
   // Per chi impara: si parte con calma (8 ppm) e con pause fra lettere più generose; poi l'app impara la mano.
-  es.int = nuovoInterprete({punto: 1.2 / 8, minimo: 8, lettera0: 3});
+  // Sullo schermo non ci sono disturbi: ogni tocco è un segno voluto, anche se rapidissimo.
+  es.int = nuovoInterprete({punto: 1.2 / 8, minimo: 8, lettera0: 3, scartaBrevi: 0});
   es.letto = ""; $("es-letto").textContent = ""; $("es-esito").innerHTML = "";
 }
 function passoTasto() {

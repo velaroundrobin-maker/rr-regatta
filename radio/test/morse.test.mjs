@@ -33,6 +33,9 @@ const MINIMI = {
   "esitazioni dentro la lettera": [95, 80], // un'esitazione dentro il «1» lo spezza in «A» e «O»
   "evanescenza 15 dB": [98, 95],
   "altra stazione a 150 Hz, -6 dB": [98, 95],
+  // tono pulito della propria stazione con colpi di rumore della banda nelle pause (prova presa da una
+  // registrazione vera di un QSO col tasto verticale): la versione 0.2.3 faceva 86-92% di lettere
+  "registrata in stazione: rumore della banda fra i segni, mano 13 ppm": [95, 75],
   "dall'altoparlante: eco corta, mano 18 ppm": [97, 90],
   "dall'altoparlante: eco lunga e volume automatico, mano 13 ppm": [97, 90]
 };
@@ -84,4 +87,20 @@ test("interprete: l'inizio si rilegge quando la mano è conosciuta (principiante
     t = applica(t, it.prendi());
   }
   assert.equal(t.trim(), "ECCO TUTTO");
+});
+test("interprete: colpi di rumore nelle pause e buchi nei segni non cambiano le lettere", () => {
+  // 15 ppm (punto 80 ms): un colpo di 25 ms in ogni pausa fra lettere e un buco di 15 ms in ogni linea.
+  const ev = [];
+  for (const e of eventiCw("PARIS PARIS PARIS PARIS SOS TEST", {ppm: 15})) {
+    if (!e.acceso && e.sec > 0.2) ev.push({acceso: false, sec: e.sec / 2 - 0.0125}, {acceso: true, sec: 0.025}, {acceso: false, sec: e.sec / 2 - 0.0125});
+    else if (e.acceso && e.sec > 0.2) ev.push({acceso: true, sec: e.sec / 2 - 0.0075}, {acceso: false, sec: 0.015}, {acceso: true, sec: e.sec / 2 - 0.0075});
+    else ev.push(e);
+  }
+  const it = nuovoInterprete();
+  let t = "";
+  for (const e of [{acceso: false, sec: 0.5}, ...ev, {acceso: false, sec: 3}]) {
+    for (let i = 0; i < Math.round(e.sec * 1000); i++) it.avanza(e.acceso, 1);
+    t = applica(t, it.prendi());
+  }
+  assert.equal(t.trim().split(" ").slice(-3).join(" "), "PARIS SOS TEST", t);
 });

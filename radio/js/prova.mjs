@@ -1,8 +1,8 @@
 // Prove senza radio (servono alle verifiche): ?prova=cw, ?prova=rtty, ?prova=tx.
-import {inMorse, tempi, nuovoDecodificatoreCw, applica} from "./morse.mjs?v=0.2.3";
-import {eventiCw, audioCw} from "./simula.mjs?v=0.2.3";
-import {generaRtty, aggiungiRumore} from "./rtty.mjs?v=0.2.3";
-import {pianifica} from "./suono.mjs?v=0.2.3";
+import {inMorse, tempi, nuovoDecodificatoreCw, applica} from "./morse.mjs?v=0.2.4";
+import {eventiCw, audioCw} from "./simula.mjs?v=0.2.4";
+import {generaRtty, aggiungiRumore} from "./rtty.mjs?v=0.2.4";
+import {pianifica} from "./suono.mjs?v=0.2.4";
 
 export async function avvia(tipo, {preparaDecodificatori, elaboraBlocco, mostraScheda}) {
   const fs = 48000;
