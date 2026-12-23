@@ -5,7 +5,7 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
-## Versione 0.5.1 (23/12/2026) — revisione di forma: scritte, icone, moduli
+## Versione 0.5.1 e 0.5.2 (23/12/2026) — revisione di forma: scritte, icone, moduli
 
 Nessuna funzione nuova: tutta l'app riletta schermata per schermata, guardando come fanno i migliori.
 
@@ -21,7 +21,9 @@ Nessuna funzione nuova: tutta l'app riletta schermata per schermata, guardando c
 - Etichette che spiegano da sole: «RST inviato (come lo ricevi tu)», «RST ricevuto (come ti riceve lui)», «Via (ponte, oppure Simplex)», «⚠ Manca: …», «Ora italiana …».
 - Bottoni della stessa riga alti uguali, nessuna scritta che va a capo a metà (anche a 320 px), nessuno scorrimento orizzontale.
 
-**Prove.** 74 prove automatiche (4 nuove sullo stile); in Chrome a 360, 384 e 800 px tutto il giro (registro, dettato, GPS, SINPO, Excel/ADIF, CW, guide, lettera del rapporto) senza errori; ogni schermata fotografata e riguardata.
+**0.5.2.** Tolto l'ultimo «SALVA» gridato (nell'avviso dopo il dettato) e aggiunta la prova che controlla anche avvisi e testi di aiuto.
+
+**Prove.** 75 prove automatiche (5 nuove sullo stile); in Chrome a 360, 384 e 800 px tutto il giro (registro, dettato, GPS, SINPO, Excel/ADIF, CW, guide, lettera del rapporto) senza errori; ogni schermata fotografata e riguardata.
 
 ## Versione 0.5.0 (23/12/2026) — mattoncino GUIDE
 

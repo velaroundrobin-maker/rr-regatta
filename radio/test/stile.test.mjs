@@ -7,7 +7,7 @@ import {GUIDE} from "../js/guide.mjs";
 
 const leggi = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 // Le sole parole che si scrivono tutte maiuscole: sigle della radio (quelle fino a tre lettere passano da sole).
-const SIGLE = new Set(["SINPO", "SINFO", "ADIF", "RTTY", "NAVTEX", "IU1XJQ", "IK1YYY", "MORSE"]);
+const SIGLE = new Set(["ICAO", "SINPO", "SINFO", "ADIF", "RTTY", "NAVTEX", "IU1XJQ", "IK1YYY", "MORSE"]);
 const senzaTag = s => s.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, " ").trim();
 const urlate = s => (s.match(/[A-ZÀ-Ý]{4,}/g) || []).filter(p => !SIGLE.has(p));
 
@@ -70,4 +70,19 @@ test("icone: un solo disegno a tratto; le guide e i mattoncini usano icone che e
   // Nessuna faccina del sistema nelle scritte dei bottoni: cambiano da telefono a telefono.
   const faccine = [...scritteDellaPagina(), ...scritteDelCodice()].filter(s => /\p{Extended_Pictographic}/u.test(s.replace(/[▶■●◀⌫↻★☆⚠❚]/gu, "")));
   assert.deepEqual(faccine, []);
+});
+
+test("stile: anche gli avvisi e i testi di aiuto non gridano (niente «poi SALVA»)", () => {
+  const frasi = [];
+  for (const f of ["app", "vista-registro", "vista-stazione", "vista-guide", "vista-codici", "rapporto", "dettato", "archivio"]) {
+    for (const m of leggi(`js/${f}.mjs`).matchAll(/(["`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) {
+      const s = m[2].replace(/\$\{[^}]*\}/g, "");
+      if (/[a-zà-ÿ]{3,} [a-zà-ÿ]/.test(s)) frasi.push(s); // solo le frasi, non i codici e i messaggi in Morse
+    }
+  }
+  assert.ok(frasi.length > 150, "frasi trovate: " + frasi.length);
+  assert.deepEqual(frasi.filter(s => urlate(s).length), []);
+  const aiuto = [...leggi("index.html").matchAll(/<p class="nota[^"]*">([\s\S]*?)<\/p>/g)].map(m => senzaTag(m[1]));
+  assert.ok(aiuto.length >= 8);
+  assert.deepEqual(aiuto.filter(s => urlate(s).filter(p => p !== "TUTTO").length), []);
 });

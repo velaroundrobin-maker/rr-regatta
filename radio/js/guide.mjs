@@ -13,7 +13,7 @@
 //   ["tabella", {testa: [..], righe: [[..]..]}] · ["modello", {titolo, testo}]
 // Nel testo **così** è grassetto.
 
-import {ALFABETO, NUMERI} from "./codici.mjs?v=0.5.1";
+import {ALFABETO, NUMERI} from "./codici.mjs?v=0.5.2";
 
 export const VERIFICATE = "23/12/2026";
 
