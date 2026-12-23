@@ -1,8 +1,8 @@
 // RR Radio: tutto salvato nel telefono, funziona senza internet.
-const CACHE = "rr-radio-0.2.4";
-const FILE = ["./", "./index.html", "./radio.css?v=0.2.4", "./manifest.webmanifest", "./round-robin-logo.png",
-  "./js/app.mjs?v=0.2.4", "./js/dsp.mjs?v=0.2.4", "./js/rtty.mjs?v=0.2.4", "./js/morse.mjs?v=0.2.4", "./js/esercizio.mjs?v=0.2.4",
-  "./js/suono.mjs?v=0.2.4", "./js/dsp.mjs", "./js/cattura.js?v=0.2.4"];
+const CACHE = "rr-radio-0.3.0";
+const FILE = ["./", "./index.html", "./radio.css?v=0.3.0", "./manifest.webmanifest", "./round-robin-logo.png",
+  "./js/app.mjs?v=0.3.0", "./js/dsp.mjs?v=0.3.0", "./js/rtty.mjs?v=0.3.0", "./js/morse.mjs?v=0.3.0", "./js/esercizio.mjs?v=0.3.0",
+  "./js/suono.mjs?v=0.3.0", "./js/codici.mjs?v=0.3.0", "./js/vista-codici.mjs?v=0.3.0", "./js/dsp.mjs", "./js/cattura.js?v=0.3.0"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("rr-radio-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

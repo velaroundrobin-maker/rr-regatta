@@ -1,11 +1,12 @@
-// RR Radio · Round Robin Labs: decodifica CW e RTTY senza internet, aiuto alla trasmissione Morse a mano.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.2.4";
-import {nuovoRtty} from "./rtty.mjs?v=0.2.4";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.2.4";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.2.4";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.2.4";
+// Stazione Ottobre Rosso (RR Radio) · Round Robin Labs: decodifica CW e RTTY senza internet, aiuto alla trasmissione Morse a mano.
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.3.0";
+import {nuovoRtty} from "./rtty.mjs?v=0.3.0";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.3.0";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.3.0";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.3.0";
+import {montaCodici} from "./vista-codici.mjs?v=0.3.0";
 
-const VERSIONE = "0.2.4";
+const VERSIONE = "0.3.0";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -28,15 +29,15 @@ addEventListener("unhandledrejection", e => avviso("Errore del programma: " + (e
 function mostraScheda(nome) {
   imp.scheda = nome; salvaImp();
   document.querySelectorAll("[data-scheda]").forEach(b => b.classList.toggle("attiva", b.dataset.scheda === nome));
-  for (const v of ["cw", "rtty", "info"]) $("vista-" + v).hidden = v !== nome;
-  $("cascata-box").hidden = nome === "info" || nome === "cw" && imp.cwSotto !== "ricevi";
+  for (const v of ["cw", "rtty", "codici", "info"]) $("vista-" + v).hidden = v !== nome;
+  $("cascata-box").hidden = nome === "info" || nome === "codici" || nome === "cw" && imp.cwSotto !== "ricevi";
   aggiornaSegni();
 }
 document.querySelectorAll("[data-scheda]").forEach(b => b.addEventListener("click", () => mostraScheda(b.dataset.scheda)));
 function mostraCw(nome) {
   imp.cwSotto = nome; salvaImp();
   document.querySelectorAll("[data-cw]").forEach(b => b.classList.toggle("attiva", b.dataset.cw === nome));
-  $("cascata-box").hidden = imp.scheda === "info" || imp.scheda === "cw" && nome !== "ricevi";
+  $("cascata-box").hidden = imp.scheda === "info" || imp.scheda === "codici" || imp.scheda === "cw" && nome !== "ricevi";
   $("cw-ricevi").hidden = nome !== "ricevi"; $("cw-trasmetti").hidden = nome !== "trasmetti"; $("cw-esercizio").hidden = nome !== "esercizio";
 }
 document.querySelectorAll("[data-cw]").forEach(b => b.addEventListener("click", () => mostraCw(b.dataset.cw)));
@@ -337,7 +338,7 @@ $("file-audio").addEventListener("change", async e => {
   } catch (err) { avviso("File audio non leggibile: " + err.message); }
 });
 // Ricorda l'ultima scheda di decodifica (per i file aperti dalla scheda INFO).
-document.querySelectorAll("[data-scheda]").forEach(b => b.addEventListener("click", () => { if (b.dataset.scheda !== "info") mostraScheda.ultima = b.dataset.scheda; }));
+document.querySelectorAll("[data-scheda]").forEach(b => b.addEventListener("click", () => { if (b.dataset.scheda === "cw" || b.dataset.scheda === "rtty") mostraScheda.ultima = b.dataset.scheda; }));
 
 // ---------- trasmissione: traduzione, a mano o suonata dal telefono ----------
 // Punti e linee sempre staccati: due linee attaccate sembrerebbero una linea sola (M come T, P come R).
@@ -389,6 +390,15 @@ document.querySelectorAll("[data-pronto]").forEach(b => b.addEventListener("clic
   $("tx-testo").value = m; imp.messaggio = m; salvaImp(); fermaTx(); preparaTx();
   if (b.dataset.pronto === "cancella") $("tx-testo").focus();
 }));
+
+// Dalla scheda CODICI: la sigla si aggiunge in fondo al messaggio di TRASMETTI.
+montaCodici({radice: $("vista-codici"), usaInTrasmetti: sigla => {
+  const prima = $("tx-testo").value.trim();
+  const m = prima ? prima + " " + sigla : sigla;
+  $("tx-testo").value = m; imp.messaggio = m; salvaImp(); fermaTx(); preparaTx();
+  mostraScheda("cw"); mostraCw("trasmetti");
+  avviso(prima ? `«${sigla.replace(/[<>]/g, "")}» aggiunto in fondo al messaggio. Per ricominciare: Cancella.` : `«${sigla.replace(/[<>]/g, "")}» pronto da trasmettere.`, 4000);
+}});
 
 // Il messaggio in Morse, lettera per lettera, e la sequenza da trasmettere (due volte se richiesto).
 function preparaTx() {
@@ -698,7 +708,7 @@ async function preparaOffline() {
 
 // ---------- avvio ----------
 $("versione").textContent = "versione " + VERSIONE;
-mostraScheda.ultima = imp.scheda === "info" ? "cw" : imp.scheda;
+mostraScheda.ultima = imp.scheda === "rtty" ? "rtty" : "cw";
 mostraScheda(imp.scheda); mostraCw(imp.cwSotto); mostraEs(imp.esModo);
 preparaTx(); aiutoFrase(); ricominciaEs(); mostraLivello();
 preparaOffline();

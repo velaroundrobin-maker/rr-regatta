@@ -115,3 +115,32 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .incorso .barra{flex:1;height:10px;background:#222;border-radius:5px;overflow:hidden}
 .incorso .barra i{display:block;height:100%;width:0;background:var(--rosso)}
 .piccolo.pieno{width:100%;min-height:46px;font-size:14px}
+
+/* ---------- CODICI ---------- */
+.schede{grid-template-columns:repeat(4,1fr)}
+.cerca{width:100%;font-size:17px;margin-bottom:8px}
+.filtri{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.filtro{min-height:38px;font-size:14px;padding:4px 10px}
+.filtro.attivo{border-color:var(--rosso);background:#000}
+.voce{background:var(--pannello);border:2px solid var(--linea);border-radius:12px;padding:9px 11px;margin-bottom:8px}
+.voce-testa{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.voce .sigla{font-size:24px;letter-spacing:1px;min-width:62px}
+.morse{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--grigio);flex:1}
+.lettera-morse{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
+.lettera-morse small{font-size:12px;color:var(--spento)}
+.lettera-morse b{font-size:15px;letter-spacing:1px;color:var(--bianco)}
+.stella{min-height:40px;min-width:44px;font-size:22px;padding:0 8px;margin-left:auto;color:#ffd400}
+.voce p{margin:6px 0 0}
+.voce .cod-domanda b,.voce .cod-risposta b{color:var(--rosso)}
+.voce-comandi{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.voce-comandi .piccolo{min-height:40px;font-size:14px}
+.tabella-codici{margin-bottom:12px}
+.tabella-codici h3{font-size:15px;margin:12px 0 6px;color:var(--grigio)}
+.colonna{display:flex;flex-direction:column;gap:4px}
+.valore{justify-content:flex-start;text-align:left;font-weight:600;min-height:40px;gap:12px}
+.valore b{min-width:20px;font-size:18px}
+.valore.scelto{border-color:var(--rosso);background:#000}
+.rapporto{font-size:20px;font-weight:800;margin-right:auto}
+.morse-cella{color:var(--grigio);white-space:nowrap}
+.tabella td.sigla{font-weight:800;font-size:18px}
+[hidden]{display:none!important}

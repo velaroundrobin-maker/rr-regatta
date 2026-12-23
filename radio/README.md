@@ -5,6 +5,13 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.3.0 (23/12/2026) — Stazione Ottobre Rosso, scheda CODICI
+
+- L'app diventa l'app della Stazione Ottobre Rosso (IU1XJQ), su decisione del Presidente: nome nella testata, nel titolo e nell'app installata. L'indirizzo resta lo stesso.
+- Nuova scheda CODICI, senza internet: codice Q più usato fra radioamatori (32 voci, domanda e risposta), sigle e abbreviazioni di un QSO (64 voci), prosegni (10), RST e SINPO con il significato di ogni cifra e il rapporto composto toccando le cifre, alfabeto fonetico internazionale e italiano con il Morse.
+- Ricerca per sigla o per parola italiana («frequenza» → QSY, QRG…; «ripeti» → QSM, AGN…; «simpo» → SINPO). Preferiti in cima. «in Morse» aggiunge la sigla al messaggio di TRASMETTI.
+- Prosegni nuovi in trasmissione e in ricezione: <BK>, <KA>, <SN>.
+
 ## Versione 0.2.4 (20/12/2026) — provata su QSO veri
 
 - Prove su tre QSO veri registrati in aria (archivio pubblico di IZ4KBW su Google Drive, 18/11/2025): un QSO col paddle a 15 ppm, un QSO a tre stazioni da 15 a 45 ppm, un QSO di un'ora col tasto verticale. I file non sono nel repository; gli strumenti di prova sì, fuori dal repository.

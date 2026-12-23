@@ -1,7 +1,7 @@
 {
-  "name": "RR Radio · Round Robin Labs",
-  "short_name": "RR Radio",
-  "description": "Decodifica CW e RTTY senza internet e aiuto per trasmettere in Morse a mano.",
+  "name": "Stazione Ottobre Rosso · IU1XJQ",
+  "short_name": "Ottobre Rosso",
+  "description": "Stazione Ottobre Rosso (IU1XJQ): decodifica CW e RTTY senza internet, trasmissione in Morse, codice Q e sigle radioamatoriali.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

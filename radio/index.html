@@ -4,21 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>RR Radio · Round Robin Labs</title>
+<title>Stazione Ottobre Rosso · IU1XJQ</title>
 <link rel="icon" href="./round-robin-logo.png" type="image/png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./radio.css?v=0.2.4">
+<link rel="stylesheet" href="./radio.css?v=0.3.0">
 </head>
 <body>
 <header class="testata">
   <img src="./round-robin-logo.png" alt="" class="logo">
-  <div class="titolo"><strong>RR Radio</strong><small>Round Robin Labs™ · <span id="versione">versione 0.2.4</span></small></div>
+  <div class="titolo"><strong>Stazione Ottobre Rosso</strong><small>IU1XJQ · Round Robin Labs™ · <span id="versione">versione 0.3.0</span></small></div>
   <button type="button" id="btn-ascolto" class="ascolto">▶ ASCOLTA</button>
 </header>
 
 <nav class="schede" role="tablist">
   <button type="button" role="tab" data-scheda="cw" class="scheda attiva">CW</button>
   <button type="button" role="tab" data-scheda="rtty" class="scheda">RTTY</button>
+  <button type="button" role="tab" data-scheda="codici" class="scheda">CODICI</button>
   <button type="button" role="tab" data-scheda="info" class="scheda">INFO</button>
 </nav>
 
@@ -205,6 +206,14 @@
   <p class="nota">50 baud, 450 Hz, 24 ore su 24. In USB 1,9 kHz sotto la frequenza i toni cadono attorno a 1.900 Hz; spostamento, velocità e verso dei toni li trova l'app.</p>
 </main>
 
+<!-- ================= CODICI ================= -->
+<main id="vista-codici" class="vista" hidden>
+  <input type="search" id="cod-cerca" class="cerca" placeholder="Cerca: sigla o parola (frequenza, ripeti, potenza…)" autocomplete="off" enterkeyhint="search">
+  <div id="cod-gruppi" class="filtri"></div>
+  <div id="cod-elenco"></div>
+  <p class="nota">Codice Q: con «?» è una domanda (QRZ? = chi mi chiama?), senza è la risposta. ☆ mette la voce fra i preferiti, in cima all'elenco. «in Morse» la porta in TRASMETTI, pronta da battere o da far suonare.</p>
+</main>
+
 <!-- ================= INFO ================= -->
 <main id="vista-info" class="vista" hidden>
   <h2 class="titoletto">Come si collega</h2>
@@ -223,6 +232,6 @@
   <p class="nota">Nessun dato esce dal telefono: l'audio si elabora solo qui.</p>
 </main>
 
-<script type="module" src="./js/app.mjs?v=0.2.4"></script>
+<script type="module" src="./js/app.mjs?v=0.3.0"></script>
 </body>
 </html>

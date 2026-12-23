@@ -11,10 +11,11 @@ export const MORSE = {
   ";": "-.-.-.", "_": "..--.-", "$": "...-..-", "&": ".-..."
 };
 // Segni di procedura: si scrivono fra < >, si trasmettono senza pausa fra le lettere.
-export const PROSEGNI = {"<SK>": "...-.-", "<AR>": ".-.-.", "<BT>": "-...-", "<KN>": "-.--.", "<AS>": ".-...", "<SOS>": "...---...", "<HH>": "........"};
+export const PROSEGNI = {"<SK>": "...-.-", "<AR>": ".-.-.", "<BT>": "-...-", "<KN>": "-.--.", "<AS>": ".-...", "<SOS>": "...---...", "<HH>": "........",
+  "<BK>": "-...-.-", "<KA>": "-.-.-", "<SN>": "...-."};
 // Per la ricezione: anche i segni che non si scrivono da tastiera (lettere straniere, segni di procedura).
 const INVERSO = Object.fromEntries([...Object.entries(MORSE), ["<SK>", "...-.-"], ["<AS>", ".-..."], ["<HH>", "........"], ["<SOS>", "...---..."],
-  ["<SN>", "...-."], ["<KA>", "-.-.-"], ["À", ".--.-"], ["Ä", ".-.-"], ["É", "..-.."], ["Ö", "---."], ["Ü", "..--"], ["CH", "----"], ["Ñ", "--.--"]].map(([k, v]) => [v, k]));
+  ["<SN>", "...-."], ["<KA>", "-.-.-"], ["<BK>", "-...-.-"], ["À", ".--.-"], ["Ä", ".-.-"], ["É", "..-.."], ["Ö", "---."], ["Ü", "..--"], ["CH", "----"], ["Ñ", "--.--"]].map(([k, v]) => [v, k]));
 export const decodificaCodice = codice => INVERSO[codice];
 
 // Lettere accentate e caratteri che il Morse non ha: à → A, è → E, ecc.
@@ -91,7 +92,7 @@ export function generaCw(testo, {fs = 48000, f = 700, ppm = 18, ampiezza = 0.5, 
 
 // Caratteri che il Morse non ha (dopo aver tolto gli accenti): si segnalano a chi scrive.
 export function nonTrasmissibili(testo) {
-  const t = normalizza(testo).replace(/<(SK|AR|BT|KN|AS|SOS|HH)>/g, "");
+  const t = normalizza(testo).replace(/<[A-Z]+>/g, p => PROSEGNI[p] ? "" : p);
   return [...new Set([...t].filter(c => c !== " " && !MORSE[c]))];
 }
 
