@@ -5,6 +5,17 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.4.0 (23/12/2026) — mattoncini e registro di stazione
+
+- Decisioni del Presidente (23/12): un'unica app per la Stazione Ottobre Rosso, che fa anche da registro di stazione (sostituisce l'app «Registro di stazione» 1.0.0 del Radio Lab). Si apre sempre sui mattoncini: per ora LOG DI STAZIONE, CW (decodifica ed esercizi), CODICI, STAZIONE. RTTY, NAVTEX, meteofax e ponti restano fuori finché non si decide.
+- In alto, sempre: dove sei (locatore e località, si cambia toccandolo: GPS, casa o nome del paese) e l'ora UTC. ‹ e il tasto Indietro del telefono tornano indietro.
+- LOG DI STAZIONE: QSO e ascolti con le colonne del file Excel del Radio Lab (in fondo: apparato, mio locatore, mia posizione, distanza, azimut). Al primo avvio il registro è vuoto: il log del Radio Lab (8 QSO e 8 ascolti al 21/12/2026) si riprende una volta dal suo Excel con «RIPRENDI IL LOG DA UN EXCEL», che porta anche i dati di stazione e la posizione di casa. Nominativi, nomi e indirizzo restano così fuori dal sito pubblico dell'app. Ora UTC messa da sola, banda dalla frequenza, scelte rapide per ponti, apparati e antenne, RST e SINPO toccando le cifre, «da completare», ricerca. Ogni voce nuova riprende frequenza, modo, ponte, potenza e antenna della precedente.
+- QSO A VOCE: si detta (riconoscimento del browser, o microfono della tastiera senza internet) e l'app riempie nominativo (anche con l'alfabeto fonetico internazionale o italiano), nome, QTH, RST inviato e ricevuto, frequenza, ponte o simplex, modo, potenza, antenna, apparato, locatore. Il testo dettato va anche nelle note; si controlla e si salva a mano.
+- Locatore: dal GPS (anche senza rete) o da un elenco interno di circa 28.500 località (GeoNames, CC BY 4.0: Italia e Mediterraneo, più i porti delle Isole Ionie); il QTH del corrispondente propone il suo locatore; distanza e azimut calcolati.
+- STAZIONE: dati di stazione, apparati e antenne modificabili; copia di sicurezza in Excel (stessi fogli del log del Radio Lab) da scaricare o condividere; ADIF per QRZ ed eQSL; «Riprendi da un Excel» senza doppioni.
+- CW: DECODIFICA (con ▶ ASCOLTA, registrazioni e + LOG che porta nel registro l'ultimo nominativo letto) ed ESERCIZI (batti il tasto, ascolto, dal testo al Morse: l'ex «Trasmetti»).
+- 62 prove automatiche (nuove: locatore, registro, file Excel e ADIF, dettato; quelle sul log vero leggono il file da RR_PRIVATI e senza di esso sono saltate); prova in Chrome a 360x640, 384x750 e 800x1280.
+
 ## Versione 0.3.0 (23/12/2026) — Stazione Ottobre Rosso, scheda CODICI
 
 - L'app diventa l'app della Stazione Ottobre Rosso (IU1XJQ), su decisione del Presidente: nome nella testata, nel titolo e nell'app installata. L'indirizzo resta lo stesso.

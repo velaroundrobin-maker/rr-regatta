@@ -7,39 +7,50 @@
 <title>Stazione Ottobre Rosso · IU1XJQ</title>
 <link rel="icon" href="./round-robin-logo.png" type="image/png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./radio.css?v=0.3.0">
+<link rel="stylesheet" href="./radio.css?v=0.4.0">
 </head>
 <body>
+<div class="cima">
 <header class="testata">
+  <button type="button" id="indietro" class="indietro" aria-label="Torna ai mattoncini" hidden>‹</button>
   <img src="./round-robin-logo.png" alt="" class="logo">
-  <div class="titolo"><strong>Stazione Ottobre Rosso</strong><small>IU1XJQ · Round Robin Labs™ · <span id="versione">versione 0.3.0</span></small></div>
-  <button type="button" id="btn-ascolto" class="ascolto">▶ ASCOLTA</button>
+  <div class="titolo"><strong id="titolo-sezione">Stazione Ottobre Rosso</strong><small>IU1XJQ · Round Robin Labs™ · <span id="versione">versione 0.4.0</span></small></div>
 </header>
-
-<nav class="schede" role="tablist">
-  <button type="button" role="tab" data-scheda="cw" class="scheda attiva">CW</button>
-  <button type="button" role="tab" data-scheda="rtty" class="scheda">RTTY</button>
-  <button type="button" role="tab" data-scheda="codici" class="scheda">CODICI</button>
-  <button type="button" role="tab" data-scheda="info" class="scheda">INFO</button>
-</nav>
+<div class="barra-stato">
+  <button type="button" id="posizione" class="posizione">📍 Dove sei?</button>
+  <span id="orologio" class="orologio" aria-label="Ora UTC">--:-- UTC</span>
+</div>
+</div>
+<section id="pos-pannello" class="pannello" hidden></section>
 
 <div id="avviso" class="avviso" hidden></div>
 
-<section id="cascata-box" class="cascata-box">
+<!-- ================= MATTONCINI ================= -->
+<main id="vista-home" class="vista">
+  <div class="mattoncini">
+    <button type="button" class="mattoncino grande" data-vai="log"><span class="ico">📒</span><b>LOG DI STAZIONE</b><small>QSO e ascolti · anche a voce</small></button>
+    <button type="button" class="mattoncino" data-vai="cw"><span class="ico">▬ ●</span><b>CW</b><small>decodifica · esercizi</small></button>
+    <button type="button" class="mattoncino" data-vai="codici"><span class="ico">Q</span><b>CODICI</b><small>Q · sigle · RST · SINPO</small></button>
+    <button type="button" class="mattoncino grande" data-vai="stazione"><span class="ico">📡</span><b>STAZIONE</b><small>apparati · antenne · copia di sicurezza</small></button>
+  </div>
+  <p class="nota">Scegli che cosa fai. Da ogni mattoncino torni qui con ‹ in alto o con il tasto Indietro del telefono. In alto: dove sei (tocca per cambiarlo) e l'ora UTC, quella del registro.</p>
+</main>
+
+<section id="cascata-box" class="cascata-box" hidden>
   <canvas id="cascata" width="600" height="110" aria-label="Spettro e cascata: tocca per scegliere il tono"></canvas>
   <div class="scala" id="scala"></div>
   <div class="livello"><i id="livello"></i></div>
 </section>
 
 <!-- ================= CW ================= -->
-<main id="vista-cw" class="vista">
-  <div class="sotto">
-    <button type="button" class="sottoscheda attiva" data-cw="ricevi">RICEVI</button>
-    <button type="button" class="sottoscheda" data-cw="trasmetti">TRASMETTI</button>
-    <button type="button" class="sottoscheda" data-cw="esercizio">ESERCIZIO</button>
+<main id="vista-cw" class="vista" hidden>
+  <div class="sotto due">
+    <button type="button" class="sottoscheda attiva" data-cw="ricevi">DECODIFICA</button>
+    <button type="button" class="sottoscheda" data-cw="esercizio">ESERCIZI</button>
   </div>
 
   <div id="cw-ricevi">
+    <button type="button" id="btn-ascolto" class="ascolto largo">▶ ASCOLTA</button>
     <div class="stato-riga">
       <span class="spia" id="cw-spia"></span>
       <span><b id="cw-tono">—</b> Hz</span>
@@ -59,72 +70,27 @@
       <label class="cursore">soglia <input type="range" id="cw-soglia" min="3" max="20" step="1" value="8"><b id="cw-soglia-v">8 dB</b></label>
     </div>
     <div class="comandi">
+      <button type="button" id="cw-log" class="principale">+ LOG</button>
       <button type="button" data-azione="copia" data-testo="cw-testo">Copia</button>
       <button type="button" data-azione="salva" data-testo="cw-testo">Salva</button>
       <button type="button" data-azione="pulisci" data-testo="cw-testo">Pulisci</button>
     </div>
-    <p class="nota">Radio in CW o in USB, tono fra 300 e 1.200 Hz. Tocca la cascata sulla stazione da leggere: l'app la aggancia e la segue. Legge sia una macchina sia una mano umana: misura da sé punti, linee e pause di chi trasmette e all'inizio di ogni trasmissione rilegge e corregge. Il segno · è una lettera non riconosciuta. <b>Prova col telefono</b>: il telefono suona una frase in Morse e la legge col suo microfono; il risultato compare sopra. Per provare fischiando scegli «fischio o tono che cambia»: un fischio cambia nota da un segno all'altro, la radio no.</p>
-  </div>
-
-  <div id="cw-trasmetti" hidden>
-    <div class="campi">
-      <label>Mio nominativo <input id="tx-mio" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-      <label>Suo nominativo <input id="tx-suo" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-    </div>
-    <div class="pronti" id="tx-pronti">
-      <button type="button" data-pronto="chiamata">Chiamata</button>
-      <button type="button" data-pronto="posizione">Posizione</button>
-      <button type="button" data-pronto="bene">Tutto bene</button>
-      <button type="button" data-pronto="richiamo">Richiamo tra 1 ora</button>
-      <button type="button" data-pronto="fine">Fine</button>
-      <button type="button" data-pronto="cancella">Cancella</button>
-    </div>
-    <label class="etichetta-testo" for="tx-testo">Messaggio: scrivi o detta, gli accenti si tolgono da soli</label>
-    <textarea id="tx-testo" rows="3" autocapitalize="characters" spellcheck="false"></textarea>
-    <p id="tx-avviso" class="nota avviso-testo" hidden></p>
-    <div class="riga-titolo"><h2 class="titoletto">In Morse</h2><button type="button" id="tx-copia" class="piccolo">Copia il Morse</button></div>
-    <div id="tx-traduzione" class="traduzione" aria-live="off"></div>
+    <p class="nota"><b>+ LOG</b> apre un QSO nuovo nel registro con l'ultimo nominativo letto e il modo CW; salvato, torni qui. Radio in CW o in USB, tono fra 300 e 1.200 Hz. Tocca la cascata sulla stazione da leggere: l'app la aggancia e la segue. Legge sia una macchina sia una mano umana: misura da sé punti, linee e pause di chi trasmette e all'inizio di ogni trasmissione rilegge e corregge. Il segno · è una lettera non riconosciuta. <b>Prova col telefono</b>: il telefono suona una frase in Morse e la legge col suo microfono; il risultato compare sopra. Per provare fischiando scegli «fischio o tono che cambia»: un fischio cambia nota da un segno all'altro, la radio no.</p>
+    <h2 class="titoletto">Come si collega</h2>
+    <p class="nota">Telefono appoggiato all'altoparlante della radio, oppure cavo dall'uscita cuffia all'ingresso microfono (adattatore a 4 poli). Volume medio: la barretta sotto la cascata non deve restare in fondo a destra. Tocca ▶ ASCOLTA e consenti il microfono. Sulla cascata il segnale è una riga luminosa: toccandola scegli tu il tono e l'app smette di cercarlo da sola.</p>
+    <h2 class="titoletto">Registrazioni</h2>
     <div class="comandi">
-      <label class="cursore">velocità <input type="range" id="tx-ppm" min="5" max="30" step="1" value="12"><b id="tx-ppm-v">12 ppm</b></label>
+      <button type="button" id="btn-registra">● Registra l'audio</button>
+      <label class="bottone">Apri una registrazione<input type="file" id="file-audio" accept="audio/*" hidden></label>
     </div>
-    <div class="comandi">
-      <label class="interruttore"><input type="checkbox" id="tx-ripeti" checked> ripeti 2 volte</label>
-    </div>
-
-    <div id="tx-lampada" class="lampada">
-      <div id="tx-lettera" class="lettera">—</div>
-      <div id="tx-codice" class="codice"></div>
-      <div id="tx-dove" class="dove"></div>
-    </div>
-
-    <h2 class="titoletto">Lo batti tu, col tasto della radio</h2>
-    <div class="comandi grandi">
-      <button type="button" id="tx-indietro" aria-label="Lettera precedente">◀</button>
-      <button type="button" id="tx-guida" class="principale">▶ A RITMO</button>
-      <button type="button" id="tx-avanti">LETTERA ▶</button>
-    </div>
-    <div class="comandi">
-      <label class="interruttore"><input type="checkbox" id="tx-suono" checked> suono</label>
-      <label class="interruttore"><input type="checkbox" id="tx-vibra"> vibrazione</label>
-    </div>
-
-    <h2 class="titoletto">Lo suona il telefono</h2>
-    <div class="campi">
-      <label>Tono <select id="tx-tono"><option value="500">500 Hz</option><option value="600">600 Hz</option><option value="700">700 Hz</option><option value="800">800 Hz</option><option value="1000">1.000 Hz</option></select></label>
-      <label>Prima di partire <select id="tx-attesa"><option value="0">subito</option><option value="3">3 secondi</option><option value="5">5 secondi</option><option value="10">10 secondi</option></select></label>
-    </div>
-    <div class="comandi grandi">
-      <button type="button" id="tx-prova">TONO DI PROVA</button>
-      <button type="button" id="tx-suona" class="principale">▶ SUONA</button>
-    </div>
-    <button type="button" id="tx-stop" class="ferma largo">■ STOP</button>
-    <p class="nota"><b>A RITMO</b>: suono, lampada e vibrazione ti danno il ritmo giusto e tu batti il tasto insieme. <b>LETTERA</b>: una lettera alla volta, la batti con calma e tocchi per la successiva; fra una parola e l'altra fai una pausa lunga. <b>SUONA</b>: il telefono suona il messaggio come una macchina, da avvicinare al microfono della radio o da collegare col cavo; il volume va al massimo e «prima di partire» ti lascia il tempo di premere il PTT. Lo schermo resta acceso finché suona. Si trasmette solo con la licenza di radioamatore, sulle frequenze radioamatoriali.</p>
+    <p class="nota">La registrazione si salva come file WAV e si può decodificare di nuovo con «Apri una registrazione».</p>
   </div>
 
   <div id="cw-esercizio" hidden>
-    <div class="sotto due">
+    <div class="sotto">
       <button type="button" class="sottoscheda attiva" data-es="tasto">BATTI IL TASTO</button>
       <button type="button" class="sottoscheda" data-es="ascolto">ASCOLTO</button>
+      <button type="button" class="sottoscheda" data-es="testo">DAL TESTO AL MORSE</button>
     </div>
 
     <div id="es-tasto">
@@ -168,6 +134,62 @@
       <div id="es-risultato" class="esito"></div>
       <p class="nota">Metodo Koch: le lettere si imparano alla velocità vera, con pause lunghe fra l'una e l'altra. Quando arrivi al 90% su almeno 20 lettere, l'app ne aggiunge una nuova.</p>
     </div>
+
+    <div id="es-testo" hidden>
+      <div class="campi">
+        <label>Mio nominativo <input id="tx-mio" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <label>Suo nominativo <input id="tx-suo" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      </div>
+      <div class="pronti" id="tx-pronti">
+        <button type="button" data-pronto="chiamata">Chiamata</button>
+        <button type="button" data-pronto="posizione">Posizione</button>
+        <button type="button" data-pronto="bene">Tutto bene</button>
+        <button type="button" data-pronto="richiamo">Richiamo tra 1 ora</button>
+        <button type="button" data-pronto="fine">Fine</button>
+        <button type="button" data-pronto="cancella">Cancella</button>
+      </div>
+      <label class="etichetta-testo" for="tx-testo">Testo da mettere in Morse: scrivi o detta, gli accenti si tolgono da soli</label>
+      <textarea id="tx-testo" rows="3" autocapitalize="characters" spellcheck="false"></textarea>
+      <p id="tx-avviso" class="nota avviso-testo" hidden></p>
+      <div class="riga-titolo"><h2 class="titoletto">In Morse</h2><button type="button" id="tx-copia" class="piccolo">Copia il Morse</button></div>
+      <div id="tx-traduzione" class="traduzione" aria-live="off"></div>
+      <div class="comandi">
+        <label class="cursore">velocità <input type="range" id="tx-ppm" min="5" max="30" step="1" value="12"><b id="tx-ppm-v">12 ppm</b></label>
+      </div>
+      <div class="comandi">
+        <label class="interruttore"><input type="checkbox" id="tx-ripeti" checked> ripeti 2 volte</label>
+      </div>
+
+      <div id="tx-lampada" class="lampada">
+        <div id="tx-lettera" class="lettera">—</div>
+        <div id="tx-codice" class="codice"></div>
+        <div id="tx-dove" class="dove"></div>
+      </div>
+
+      <h2 class="titoletto">Lo batti tu, col tasto della radio</h2>
+      <div class="comandi grandi">
+        <button type="button" id="tx-indietro" aria-label="Lettera precedente">◀</button>
+        <button type="button" id="tx-guida" class="principale">▶ A RITMO</button>
+        <button type="button" id="tx-avanti">LETTERA ▶</button>
+      </div>
+      <div class="comandi">
+        <label class="interruttore"><input type="checkbox" id="tx-suono" checked> suono</label>
+        <label class="interruttore"><input type="checkbox" id="tx-vibra"> vibrazione</label>
+      </div>
+
+      <h2 class="titoletto">Lo suona il telefono</h2>
+      <div class="campi">
+        <label>Tono <select id="tx-tono"><option value="500">500 Hz</option><option value="600">600 Hz</option><option value="700">700 Hz</option><option value="800">800 Hz</option><option value="1000">1.000 Hz</option></select></label>
+        <label>Prima di partire <select id="tx-attesa"><option value="0">subito</option><option value="3">3 secondi</option><option value="5">5 secondi</option><option value="10">10 secondi</option></select></label>
+      </div>
+      <div class="comandi grandi">
+        <button type="button" id="tx-prova">TONO DI PROVA</button>
+        <button type="button" id="tx-suona" class="principale">▶ SUONA</button>
+      </div>
+      <button type="button" id="tx-stop" class="ferma largo">■ STOP</button>
+      <p class="nota"><b>A RITMO</b>: suono, lampada e vibrazione ti danno il ritmo giusto e tu batti il tasto insieme. <b>LETTERA</b>: una lettera alla volta, la batti con calma e tocchi per la successiva; fra una parola e l'altra fai una pausa lunga. <b>SUONA</b>: il telefono suona il messaggio come una macchina, da avvicinare al microfono della radio o da collegare col cavo; il volume va al massimo e «prima di partire» ti lascia il tempo di premere il PTT. Lo schermo resta acceso finché suona. Si trasmette solo con la licenza di radioamatore, sulle frequenze radioamatoriali.</p>
+    </div>
+
   </div>
 </main>
 
@@ -211,27 +233,19 @@
   <input type="search" id="cod-cerca" class="cerca" placeholder="Cerca: sigla o parola (frequenza, ripeti, potenza…)" autocomplete="off" enterkeyhint="search">
   <div id="cod-gruppi" class="filtri"></div>
   <div id="cod-elenco"></div>
-  <p class="nota">Codice Q: con «?» è una domanda (QRZ? = chi mi chiama?), senza è la risposta. ☆ mette la voce fra i preferiti, in cima all'elenco. «in Morse» la porta in TRASMETTI, pronta da battere o da far suonare.</p>
+  <p class="nota">Codice Q: con «?» è una domanda (QRZ? = chi mi chiama?), senza è la risposta. ☆ mette la voce fra i preferiti, in cima all'elenco. «in Morse» la porta in CW › ESERCIZI › DAL TESTO AL MORSE, pronta da battere o da ascoltare.</p>
 </main>
 
-<!-- ================= INFO ================= -->
-<main id="vista-info" class="vista" hidden>
-  <h2 class="titoletto">Come si collega</h2>
-  <p>Telefono appoggiato all'altoparlante della radio, oppure cavo dall'uscita cuffia all'ingresso microfono (adattatore a 4 poli). Volume medio: la barretta sotto la cascata non deve restare in fondo a destra. Tocca <b>▶ ASCOLTA</b> e consenti il microfono.</p>
-  <p>Sulla cascata il segnale è una o due righe luminose. Toccandola scegli tu il tono (CW) o il centro (RTTY) e l'app smette di cercarlo da sola.</p>
-  <h2 class="titoletto">Registrazioni</h2>
-  <div class="comandi">
-    <button type="button" id="btn-registra">● Registra l'audio</button>
-    <label class="bottone">Apri una registrazione<input type="file" id="file-audio" accept="audio/*" hidden></label>
-  </div>
-  <p class="nota">La registrazione si salva come file WAV e si può decodificare di nuovo con «Apri una registrazione», nella scheda che hai aperto (CW o RTTY).</p>
-  <h2 class="titoletto">Senza internet</h2>
-  <p id="stato-offline">—</p>
-  <h2 class="titoletto">In arrivo</h2>
-  <p>NAVTEX (518 e 490 kHz, con le stazioni italiane e greche) e meteofax. Poi la manipolazione del ricetrasmettitore direttamente dal telefono.</p>
-  <p class="nota">Nessun dato esce dal telefono: l'audio si elabora solo qui.</p>
-</main>
+<!-- ================= LOG DI STAZIONE ================= -->
+<main id="vista-log" class="vista" hidden></main>
 
-<script type="module" src="./js/app.mjs?v=0.3.0"></script>
+<!-- ================= STAZIONE ================= -->
+<main id="vista-stazione" class="vista" hidden></main>
+<div id="info" hidden>
+  <p id="stato-offline" class="nota-campo">—</p>
+  <p class="nota">Nessun dato esce dal telefono: l'audio si elabora qui e il registro resta nella memoria del telefono finché non ne fai una copia. Elenco delle località per il locatore: GeoNames (www.geonames.org, licenza CC BY 4.0), più alcuni porti delle Isole Ionie aggiunti a mano.</p>
+</div>
+
+<script type="module" src="./js/app.mjs?v=0.4.0"></script>
 </body>
 </html>

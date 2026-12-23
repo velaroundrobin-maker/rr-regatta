@@ -10,7 +10,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 input,select,textarea{font:inherit;color:var(--bianco);background:#000;border:2px solid var(--linea);border-radius:8px;padding:8px}
 textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:vertical}
 
-.testata{display:flex;align-items:center;gap:10px;padding:7px 12px;padding-top:max(7px,env(safe-area-inset-top));background:var(--nero);border-bottom:3px solid var(--rosso);position:sticky;top:0;z-index:5}
+.testata{display:flex;align-items:center;gap:10px;padding:7px 12px;padding-top:max(7px,env(safe-area-inset-top));background:var(--nero);border-bottom:3px solid var(--rosso)}
 .logo{width:34px;height:34px;object-fit:contain}
 .titolo{display:flex;flex-direction:column;line-height:1.1}
 .titolo strong{font-size:20px}
@@ -144,3 +144,55 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .morse-cella{color:var(--grigio);white-space:nowrap}
 .tabella td.sigla{font-weight:800;font-size:18px}
 [hidden]{display:none!important}
+
+/* ---------- 0.4: mattoncini, barra di stato, registro, stazione ---------- */
+.indietro{min-width:46px;min-height:42px;font-size:28px;line-height:1;padding:0 8px;border-color:var(--rosso)}
+.cima{position:sticky;top:0;z-index:5}
+.barra-stato{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#000;border-bottom:1px solid var(--linea)}
+.posizione{flex:1;justify-content:flex-start;min-height:38px;font-size:14px;font-weight:700;padding:4px 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;text-align:left}
+.orologio{font:800 17px/1 ui-monospace,monospace;color:var(--bianco);white-space:nowrap}
+.pannello{margin:8px 10px 0;padding:10px;border:2px solid var(--rosso);border-radius:12px;background:var(--pannello)}
+.pannello input[type=search]{width:100%;margin-top:8px;font-size:17px}
+.mattoncini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mattoncino{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;min-height:118px;padding:12px;gap:4px;border-radius:14px}
+.mattoncino.grande{grid-column:1/-1;min-height:96px}
+.mattoncino .ico{font-size:26px;line-height:1.1;font-weight:900;color:var(--rosso)}
+.mattoncino b{font-size:20px}
+.mattoncino small{font-size:13px;font-weight:600;color:var(--grigio)}
+.ascolto.largo{width:100%;min-height:54px;font-size:18px;margin-bottom:8px}
+.avviso-copia{margin:0 0 8px;padding:8px 10px;border:2px solid #ffd400;border-radius:10px;font-size:14px;font-weight:700}
+.riga-cerca{display:flex;gap:8px;align-items:center;margin:8px 0}
+.riga-cerca input{flex:1;min-width:0;font-size:16px}
+.voce-log{display:block;width:100%;text-align:left;font-weight:400;margin-bottom:8px;padding:9px 11px;border-radius:12px}
+.voce-log .r1{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;font-size:17px}
+.voce-log .r1 b{font-weight:800}
+.voce-log .quando{margin-left:auto;font-size:13px;color:var(--grigio);font-variant-numeric:tabular-nums}
+.voce-log .r2{font-size:14px;color:var(--grigio);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.manca{font-size:13px;font-weight:700;color:#ffd400;margin:4px 0 0}
+.manca.ok{color:var(--verde)}
+.griglia-log{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.campo-log{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:var(--grigio);min-width:0}
+.campo-log.tutta{grid-column:1/-1}
+.campo-log input,.campo-log textarea{width:100%;font-size:17px;font-weight:700;color:var(--bianco);letter-spacing:0}
+.campo-log textarea{font-size:16px;font-weight:600}
+.campo-log .maiuscolo{text-transform:uppercase}
+.campo-log .dettato{border-color:#ffd400;background:#1d1a00}
+.riga-piccola,.rapidi,.proposte{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.piccolo{min-height:36px;font-size:14px;padding:3px 10px}
+.proposta{font-weight:600;text-align:left}
+.nota-campo{font-size:13px;font-weight:600;color:var(--grigio)}
+.sinpo{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.sinpo-riga{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sinpo-riga>b{width:18px;color:var(--bianco);font-size:16px}
+.sinpo-riga button{min-width:40px}
+.sinpo-riga button.scelto,.rapidi button.scelto{background:var(--bianco);color:#000;border-color:var(--bianco)}
+.voce-dettato{padding:8px;border:2px dashed var(--linea);border-radius:12px;margin-top:6px}
+.voce-dettato .comandi{margin-top:0}
+.testo-dettato{font-size:16px;font-weight:600;min-height:60px}
+.provvisorio{font-style:italic;min-height:1em}
+.riquadro{border:1px solid var(--linea);border-radius:12px;padding:10px;margin-bottom:12px;background:var(--pannello)}
+.riquadro .titoletto{margin-top:0}
+.largo{width:100%;margin-top:8px}
+.esito-import{margin-top:10px;padding:10px 12px;border:1px solid var(--grigio-scuro,#444);border-radius:10px}
+.esito-import p{margin:0 0 8px}
+.primo-avvio p:first-child{font-weight:700;font-size:18px;margin:0 0 6px}

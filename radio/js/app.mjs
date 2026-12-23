@@ -1,12 +1,15 @@
-// Stazione Ottobre Rosso (RR Radio) · Round Robin Labs: decodifica CW e RTTY senza internet, aiuto alla trasmissione Morse a mano.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.3.0";
-import {nuovoRtty} from "./rtty.mjs?v=0.3.0";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.3.0";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.3.0";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.3.0";
-import {montaCodici} from "./vista-codici.mjs?v=0.3.0";
+// Stazione Ottobre Rosso (già RR Radio) · Round Robin Labs: registro di stazione, decodifica ed esercizi CW, codici; senza internet.
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.4.0";
+import {nuovoRtty} from "./rtty.mjs?v=0.4.0";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.4.0";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.4.0";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.4.0";
+import {montaCodici} from "./vista-codici.mjs?v=0.4.0";
+import {apri as apriArchivio, st as statoRegistro, seMemoriaPiena} from "./archivio.mjs?v=0.4.0";
+import {montaRegistro, montaPosizione} from "./vista-registro.mjs?v=0.4.0";
+import {montaStazione} from "./vista-stazione.mjs?v=0.4.0";
 
-const VERSIONE = "0.3.0";
+const VERSIONE = "0.4.0";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -25,20 +28,35 @@ function avviso(testo, durata = 6000) {
 addEventListener("error", e => avviso("Errore del programma: " + (e.message || "sconosciuto"), 0));
 addEventListener("unhandledrejection", e => avviso("Errore del programma: " + (e.reason?.message || e.reason || "sconosciuto"), 0));
 
-// ---------- schede ----------
-function mostraScheda(nome) {
+// ---------- mattoncini e sezioni ----------
+// Si apre sempre sui mattoncini; ogni sezione è un passo nella cronologia, così il tasto Indietro torna indietro.
+const VISTE = ["home", "log", "cw", "rtty", "codici", "stazione"];
+const TITOLI = {home: "Stazione Ottobre Rosso", log: "Log di stazione", cw: "CW", rtty: "RTTY", codici: "Codici", stazione: "Stazione"};
+function mostraScheda(nome, {storia = true} = {}) {
+  if (!VISTE.includes(nome)) nome = "home";
+  const prima = imp.scheda;
   imp.scheda = nome; salvaImp();
-  document.querySelectorAll("[data-scheda]").forEach(b => b.classList.toggle("attiva", b.dataset.scheda === nome));
-  for (const v of ["cw", "rtty", "codici", "info"]) $("vista-" + v).hidden = v !== nome;
-  $("cascata-box").hidden = nome === "info" || nome === "codici" || nome === "cw" && imp.cwSotto !== "ricevi";
+  for (const v of VISTE) $("vista-" + v).hidden = v !== nome;
+  $("indietro").hidden = nome === "home";
+  $("titolo-sezione").textContent = TITOLI[nome];
+  $("cascata-box").hidden = !(nome === "rtty" || nome === "cw" && imp.cwSotto === "ricevi");
+  $("pos-pannello").hidden = true;
+  if (nome === "cw" || nome === "rtty") mostraScheda.ultima = nome;
+  if (storia && nome !== "home" && prima !== nome) history.pushState({v: nome, d: (history.state?.d || 0) + 1}, "");
+  if (prima !== nome) scrollTo(0, 0);
   aggiornaSegni();
 }
-document.querySelectorAll("[data-scheda]").forEach(b => b.addEventListener("click", () => mostraScheda(b.dataset.scheda)));
+document.querySelectorAll("[data-vai]").forEach(b => b.addEventListener("click", () => mostraScheda(b.dataset.vai)));
+// ‹ in alto: ai mattoncini, togliendo i passi della cronologia (così Indietro non riapre la sezione).
+$("indietro").addEventListener("click", () => { const d = history.state?.d || 0; if (d > 0) history.go(-d); else mostraScheda("home", {storia: false}); });
+addEventListener("popstate", e => { const v = e.state?.v || "home"; if (v !== imp.scheda) mostraScheda(v, {storia: false}); });
 function mostraCw(nome) {
+  if (nome === "trasmetti") { nome = "esercizio"; imp.esModo = "testo"; }
+  if (nome !== "ricevi" && nome !== "esercizio") nome = "ricevi";
   imp.cwSotto = nome; salvaImp();
   document.querySelectorAll("[data-cw]").forEach(b => b.classList.toggle("attiva", b.dataset.cw === nome));
-  $("cascata-box").hidden = imp.scheda === "info" || imp.scheda === "codici" || imp.scheda === "cw" && nome !== "ricevi";
-  $("cw-ricevi").hidden = nome !== "ricevi"; $("cw-trasmetti").hidden = nome !== "trasmetti"; $("cw-esercizio").hidden = nome !== "esercizio";
+  $("cascata-box").hidden = !(imp.scheda === "rtty" || imp.scheda === "cw" && nome === "ricevi");
+  $("cw-ricevi").hidden = nome !== "ricevi"; $("cw-esercizio").hidden = nome !== "esercizio";
 }
 document.querySelectorAll("[data-cw]").forEach(b => b.addEventListener("click", () => mostraCw(b.dataset.cw)));
 
@@ -75,7 +93,7 @@ document.querySelectorAll("[data-azione]").forEach(b => b.addEventListener("clic
   if (!testo.trim()) { avviso("Non c'è ancora testo."); return; }
   if (b.dataset.azione === "copia") {
     try { await navigator.clipboard.writeText(testo); avviso("Testo copiato.", 2500); } catch { avviso("Copia non riuscita: tieni premuto sul testo per selezionarlo."); }
-  } else scarica(`RR Radio ${modo} ${dataNome()}.txt`, new Blob([testo], {type: "text/plain;charset=utf-8"}));
+  } else scarica(`Ottobre Rosso ${modo} ${dataNome()}.txt`, new Blob([testo], {type: "text/plain;charset=utf-8"}));
 }));
 
 // ---------- decodificatori ----------
@@ -103,11 +121,9 @@ function elaboraBlocco(buf) {
   livello(Math.sqrt(somma / buf.length), picco);
   if (registrazione) registrazione.push(Float32Array.from(buf));
   cascata.elabora(buf);
-  if (imp.scheda === "cw" || imp.scheda === "info" && ultimaScheda() === "cw") {
-    correggi("cw-testo", cw.elabora(buf));
-  } else if (imp.scheda === "rtty" || imp.scheda === "info") {
-    aggiungi("rt-testo", rtty.elabora(buf));
-  }
+  // Il microfono resta acceso anche fuori dalla sezione (per esempio mentre si scrive il log): decodifica l'ultima usata.
+  if (ultimaScheda() === "rtty") aggiungi("rt-testo", rtty.elabora(buf));
+  else correggi("cw-testo", cw.elabora(buf));
   const ora = performance.now();
   if (ora - ultimoStato > 200) { ultimoStato = ora; mostraStato(); }
 }
@@ -303,7 +319,7 @@ $("btn-registra").addEventListener("click", () => {
   }
   const blocchi = registrazione; registrazione = null;
   $("btn-registra").textContent = "● Registra l'audio"; $("btn-registra").classList.remove("principale");
-  scarica(`RR Radio registrazione ${dataNome()}.wav`, wav(blocchi, ctx.sampleRate));
+  scarica(`Ottobre Rosso registrazione ${dataNome()}.wav`, wav(blocchi, ctx.sampleRate));
 });
 function wav(blocchi, fs) {
   const n = blocchi.reduce((a, b) => a + b.length, 0);
@@ -324,8 +340,7 @@ $("file-audio").addEventListener("change", async e => {
     const audio = await contesto().decodeAudioData(await f.arrayBuffer());
     const dati = audio.getChannelData(0);
     fsAttuale = 0; preparaDecodificatori(audio.sampleRate);
-    const scheda = mostraScheda.ultima || "cw";
-    mostraScheda(scheda);
+    if (imp.scheda !== "rtty") mostraScheda("cw");
     avviso(`Decodifica di «${f.name}» (${Math.round(audio.duration)} s)…`, 0);
     let i = 0;
     const passo = () => {
@@ -337,8 +352,6 @@ $("file-audio").addEventListener("change", async e => {
     passo();
   } catch (err) { avviso("File audio non leggibile: " + err.message); }
 });
-// Ricorda l'ultima scheda di decodifica (per i file aperti dalla scheda INFO).
-document.querySelectorAll("[data-scheda]").forEach(b => b.addEventListener("click", () => { if (b.dataset.scheda === "cw" || b.dataset.scheda === "rtty") mostraScheda.ultima = b.dataset.scheda; }));
 
 // ---------- trasmissione: traduzione, a mano o suonata dal telefono ----------
 // Punti e linee sempre staccati: due linee attaccate sembrerebbero una linea sola (M come T, P come R).
@@ -391,13 +404,13 @@ document.querySelectorAll("[data-pronto]").forEach(b => b.addEventListener("clic
   if (b.dataset.pronto === "cancella") $("tx-testo").focus();
 }));
 
-// Dalla scheda CODICI: la sigla si aggiunge in fondo al messaggio di TRASMETTI.
+// Dalla sezione CODICI: la sigla si aggiunge in fondo al testo di CW › ESERCIZI › DAL TESTO AL MORSE.
 montaCodici({radice: $("vista-codici"), usaInTrasmetti: sigla => {
   const prima = $("tx-testo").value.trim();
   const m = prima ? prima + " " + sigla : sigla;
   $("tx-testo").value = m; imp.messaggio = m; salvaImp(); fermaTx(); preparaTx();
-  mostraScheda("cw"); mostraCw("trasmetti");
-  avviso(prima ? `«${sigla.replace(/[<>]/g, "")}» aggiunto in fondo al messaggio. Per ricominciare: Cancella.` : `«${sigla.replace(/[<>]/g, "")}» pronto da trasmettere.`, 4000);
+  mostraScheda("cw"); mostraCw("esercizio"); mostraEs("testo");
+  avviso(prima ? `«${sigla.replace(/[<>]/g, "")}» aggiunto in fondo al testo. Per ricominciare: Cancella.` : `«${sigla.replace(/[<>]/g, "")}» pronto in Morse.`, 4000);
 }});
 
 // Il messaggio in Morse, lettera per lettera, e la sequenza da trasmettere (due volte se richiesto).
@@ -562,7 +575,7 @@ const es = {int: null, giu: false, ultimo: 0, osc: null, gn: null, letto: "", ch
 function mostraEs(nome) {
   imp.esModo = nome; salvaImp();
   document.querySelectorAll("[data-es]").forEach(b => b.classList.toggle("attiva", b.dataset.es === nome));
-  $("es-tasto").hidden = nome !== "tasto"; $("es-ascolto").hidden = nome !== "ascolto";
+  $("es-tasto").hidden = nome !== "tasto"; $("es-ascolto").hidden = nome !== "ascolto"; $("es-testo").hidden = nome !== "testo";
 }
 document.querySelectorAll("[data-es]").forEach(b => b.addEventListener("click", () => mostraEs(b.dataset.es)));
 function aiutoFrase() { disegnaChip($("es-aiuto"), inMorse($("es-frase").value), es.chip); }
@@ -708,10 +721,37 @@ async function preparaOffline() {
 
 // ---------- avvio ----------
 $("versione").textContent = "versione " + VERSIONE;
-mostraScheda.ultima = imp.scheda === "rtty" ? "rtty" : "cw";
-mostraScheda(imp.scheda); mostraCw(imp.cwSotto); mostraEs(imp.esModo);
+mostraScheda.ultima = "cw";
+mostraCw(imp.cwSotto); mostraEs(imp.esModo);
 preparaTx(); aiutoFrase(); ricominciaEs(); mostraLivello();
+history.replaceState({v: "home", d: 0}, "");
+mostraScheda("home", {storia: false});
 preparaOffline();
+
+// Ora UTC sempre in vista (è quella del registro).
+function orologio() { const d = new Date(); $("orologio").textContent = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`; }
+orologio(); setInterval(orologio, 10000);
+
+// Registro, posizione e stazione: partono quando il registro è stato letto dalla memoria del telefono.
+seMemoriaPiena(e => avviso("Memoria del telefono piena: il registro non si è salvato. Fai subito la copia in Excel da STAZIONE. (" + e.message + ")", 0));
+const registro = {apriNuovo: () => avviso("Registro non ancora pronto.")};
+apriArchivio().then(() => {
+  let stazione = null;
+  Object.assign(registro, montaRegistro({radice: $("vista-log"), avviso, vaiAStazione: () => { mostraScheda("stazione"); stazione?.riprendi(); }}));
+  montaPosizione({bottonePos: $("posizione"), pannello: $("pos-pannello"), avviso});
+  const info = $("info"); info.hidden = false;
+  stazione = montaStazione({radice: $("vista-stazione"), avviso, scarica, info});
+}).catch(e => avviso("Registro non aperto: " + e.message, 0));
+
+// CW › + LOG: un QSO nuovo con l'ultimo nominativo letto (non il mio) e il modo CW; salvato, si torna al CW.
+$("cw-log").addEventListener("click", () => {
+  const mio = (statoRegistro()?.stazione?.nominativo || imp.mio || "").toUpperCase();
+  const letti = $("cw-testo").textContent.toUpperCase().match(/\b(?:[A-Z]{1,2}|[A-Z]\d|\d[A-Z])\d{1,2}[A-Z]{1,4}\b/g) || [];
+  const suo = letti.reverse().find(x => x !== mio) || "";
+  mostraScheda("log");
+  registro.apriNuovo("qso", {nominativo: suo, modo: "CW"}, {ritorno: () => history.back()});
+});
+
 // Prova automatica senza radio: ?prova=cw o ?prova=rtty genera un segnale e lo decodifica (serve alle verifiche).
 const prova = new URLSearchParams(location.search).get("prova");
 if (prova) import("./prova.mjs?v=" + VERSIONE).then(m => m.avvia(prova, {preparaDecodificatori, elaboraBlocco, mostraScheda}));
