@@ -1,9 +1,10 @@
 // Stazione Ottobre Rosso · mattoncino LOG DI STAZIONE: elenco, modulo (anche a voce) e posizione («Dove sei?»).
-import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.4.2";
-import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.4.2";
-import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.4.2";
-import {interpreta} from "./dettato.mjs?v=0.4.2";
-import {SINPO} from "./codici.mjs?v=0.4.2";
+import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.5.0";
+import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.5.0";
+import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.5.0";
+import {interpreta} from "./dettato.mjs?v=0.5.0";
+import {SINPO} from "./codici.mjs?v=0.5.0";
+import {rapportoAscolto} from "./rapporto.mjs?v=0.5.0";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);
@@ -57,7 +58,7 @@ function valoriUsati(tipo, k) {
   return [...conta.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
 }
 
-export function montaRegistro({radice, avviso, vaiAStazione}) {
+export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
   const u = {tipo: "qso", cerca: "", solo: false, modulo: null};
   radice.replaceChildren();
 
@@ -141,7 +142,9 @@ export function montaRegistro({radice, avviso, vaiAStazione}) {
     vistaElenco.hidden = true; vistaModulo.hidden = false; vistaModulo.replaceChildren();
     history.pushState({v: "log", modulo: true, d: (history.state?.d || 0) + 1}, "");
     const titolo = crea("h2", "titoletto", m.nuovo ? (tipo === "qso" ? "Nuovo QSO" : "Nuovo ascolto") : `${tipo === "qso" ? "QSO" : "Ascolto"} n. ${voce.n}`);
-    vistaModulo.append(titolo);
+    const testa = crea("div", "testa-modulo");
+    testa.append(titolo, bottone(tipo === "qso" ? "❓ Come si fa un QSO" : "❓ Come si fa un rapporto", "come-si-fa", () => apriGuida?.(tipo === "qso" ? "qso-fonia" : "rapporto-ascolto")));
+    vistaModulo.append(testa);
     vistaModulo.append(bloccoVoce(m));
     const griglia = crea("div", "griglia-log");
     for (const f of CAMPI[tipo]) griglia.append(campo(m, f));
@@ -151,6 +154,7 @@ export function montaRegistro({radice, avviso, vaiAStazione}) {
     const comandi = crea("div", "comandi grandi");
     comandi.append(bottone("SALVA", "principale", () => salvaModulo(m)), bottone("Annulla", "", () => history.back()));
     vistaModulo.append(comandi);
+    if (tipo === "ascolti") vistaModulo.append(bloccoRapporto(m));
     if (!m.nuovo) {
       const el = bottone("Elimina questa voce", "ferma largo", () => {
         if (!el.dataset.sicuro) { el.dataset.sicuro = "1"; el.textContent = "Tocca di nuovo per eliminarla davvero"; setTimeout(() => { delete el.dataset.sicuro; el.textContent = "Elimina questa voce"; }, 4000); return; }
@@ -161,6 +165,46 @@ export function montaRegistro({radice, avviso, vaiAStazione}) {
     aggiornaManca(m);
     scrollTo(0, 0);
     if (opzioni.dettaSubito) setTimeout(() => m.detta?.(), 50);
+  }
+
+  // ---------- ASCOLTI: la lettera del rapporto d'ascolto, dai dati scritti nel modulo ----------
+  function bloccoRapporto(m) {
+    const box = crea("div", "rapporto");
+    const scelta = {tipo: "emittente", lingua: "it"};
+    const pannello = crea("div", "riquadro"); pannello.hidden = true;
+    const apriB = bottone("✉ PREPARA IL RAPPORTO D'ASCOLTO", "largo", () => { pannello.hidden = !pannello.hidden; if (!pannello.hidden) { scrivi(); pannello.scrollIntoView({block: "nearest"}); } });
+    const tipi = crea("div", "sotto due"), lingue = crea("div", "sotto due");
+    const bTipo = {emittente: bottone("A UN'EMITTENTE", "sottoscheda", () => { scelta.tipo = "emittente"; scrivi(); }),
+      radioamatore: bottone("A UN RADIOAMATORE", "sottoscheda", () => { scelta.tipo = "radioamatore"; scrivi(); })};
+    const bLingua = {it: bottone("ITALIANO", "sottoscheda", () => { scelta.lingua = "it"; scrivi(); }),
+      en: bottone("INGLESE", "sottoscheda", () => { scelta.lingua = "en"; scrivi(); })};
+    tipi.append(bTipo.emittente, bTipo.radioamatore); lingue.append(bLingua.it, bLingua.en);
+    const oggetto = crea("input"); oggetto.autocomplete = "off";
+    const testo = crea("textarea", "testo-rapporto"); testo.rows = 16; testo.spellcheck = false;
+    const manca = crea("p", "manca");
+    function scrivi() {
+      for (const [k, b] of Object.entries(bTipo)) b.classList.toggle("attiva", k === scelta.tipo);
+      for (const [k, b] of Object.entries(bLingua)) b.classList.toggle("attiva", k === scelta.lingua);
+      const r = rapportoAscolto(leggiVoce(m), st().stazione || {}, scelta);
+      oggetto.value = r.oggetto; testo.value = r.testo;
+      manca.textContent = r.mancano.length ? "⚠ Da completare nella lettera, fra parentesi quadre: " + r.mancano.join(", ") + "." : "";
+    }
+    const intero = () => (scelta.lingua === "it" ? "Oggetto: " : "Subject: ") + oggetto.value + "\n\n" + testo.value;
+    const comandi = crea("div", "comandi");
+    comandi.append(bottone("Copia", "principale", async () => {
+      try { await navigator.clipboard.writeText(intero()); avviso("Lettera copiata: incollala nella mail.", 4000); }
+      catch { testo.select(); avviso("Copia non riuscita: il testo è selezionato, tieni premuto e scegli Copia.", 6000); }
+    }));
+    if (navigator.share) comandi.append(bottone("Condividi (mail…)", "", async () => {
+      try { await navigator.share({title: oggetto.value, text: testo.value}); }
+      catch (e) { if (e.name !== "AbortError") avviso("Condivisione non riuscita: usa Copia.", 5000); }
+    }));
+    comandi.append(bottone("Riscrivi dai dati", "", scrivi));
+    const eOggetto = crea("label", "campo-log tutta"); eOggetto.append(crea("span", null, "Oggetto"), oggetto);
+    pannello.append(crea("h2", "titoletto", "Rapporto d'ascolto"), tipi, lingue, eOggetto, testo, manca, comandi,
+      crea("p", "nota", "La lettera usa i dati scritti qui sopra e quelli di STAZIONE. Controllala e completa le parti fra parentesi quadre: senza quello che hai sentito, con gli orari, la stazione non può confermare. A un radioamatore serve anche il nominativo del suo corrispondente. «Riscrivi dai dati» rifà la lettera e cancella le tue correzioni."));
+    box.append(apriB, pannello);
+    return box;
   }
 
   function chiudi() {

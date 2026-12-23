@@ -5,6 +5,18 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.5.0 (23/12/2026) — mattoncino GUIDE
+
+- Richiesta del Presidente (23/12): guide dentro l'app, «di modo che uno se non sa può informarsi», scritte solo dopo avere cercato il materiale nel nostro archivio e sulle fonti ufficiali.
+- Quinto mattoncino GUIDE, senza internet. Prime tre guide: «Come si fa un QSO in fonia» (in diretta e sul ponte), «Come si fa un rapporto d'ascolto» (che cosa annotare, SINPO, lettera a un'emittente e a un radioamatore, modelli in italiano e in inglese), «Il QSO in CW» (segni di procedura, QSO tipo, RST). In ogni guida tre piani distinti: il testo (tecnica), i riquadri «Regole» (con l'articolo di legge) e «Sicurezza»; in fondo le fonti.
+- Gli esempi usano il nominativo, il nome dell'operatore e il QTH presi da STAZIONE (nel repository restano i segnaposto). Il corrispondente IK1YYY è inventato.
+- Ogni riga in Morse della guida CW ha «in Morse»: si apre in CW › ESERCIZI › DAL TESTO AL MORSE.
+- «❓ Come si fa…» nel modulo del QSO, in quello dell'ascolto e in CW: apre la guida giusta; Indietro riporta dove si era, senza perdere quello che si stava scrivendo.
+- ASCOLTI: «✉ PREPARA IL RAPPORTO D'ASCOLTO» scrive la lettera dai dati della voce e di STAZIONE (a un'emittente o a un radioamatore, in italiano o in inglese), con le parti mancanti fra parentesi quadre; Copia e Condividi.
+- CODICI › SINPO: le parole di I, N e P allineate alla Raccomandazione ITU-R SM.1135 (disturbo nessuno, lieve, moderato, forte, estremo).
+- Fonti: IARU Regione 1, Ethics and Operating Procedures 4ª ed. (2026); Codice delle comunicazioni elettroniche e Allegato 26 (D.M. 1/3/2021); ITU-R SM.1135; dalla Biblioteca Radio del Radio Lab il Manuale d'autodisciplina e di tecniche operative (IW1AXR e altri), il modulo e la guida AIR del rapporto d'ascolto, «Operare in radio» del Radio Lab, «Procedure di trasmissione» di I4CQO.
+- 70 prove automatiche (nuove: struttura delle guide, segnaposto, righe in Morse trasmissibili, tabella SINPO coerente con CODICI, lettere del rapporto); prova in Chrome a 360x640, 384x750 e 800x1280.
+
 ## Versione 0.4.1 e 0.4.2 (23/12/2026)
 
 - Testi del dettato: i suggerimenti nominano il bottone come appare («Compila i campi dal testo»).

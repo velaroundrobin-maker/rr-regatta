@@ -196,3 +196,68 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .esito-import{margin-top:10px;padding:10px 12px;border:1px solid var(--grigio-scuro,#444);border-radius:10px}
 .esito-import p{margin:0 0 8px}
 .primo-avvio p:first-child{font-weight:700;font-size:18px;margin:0 0 6px}
+
+/* ---------- 0.5: guide ---------- */
+.mattoncino small{overflow-wrap:anywhere}
+.guida-carta{display:flex;width:100%;align-items:center;gap:12px;text-align:left;margin-bottom:10px;padding:12px;border-radius:14px;min-height:76px}
+.guida-carta .ico{font-size:24px;font-weight:900;color:var(--rosso);min-width:44px;text-align:center;white-space:nowrap}
+.guida-carta .scritta{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.guida-carta .scritta b{font-size:18px;line-height:1.2}
+.guida-carta .scritta small{font-size:13px;font-weight:600;color:var(--grigio)}
+.guida-carta .freccia{font-size:28px;color:var(--grigio);line-height:1}
+.nota.prima{margin:0 0 10px}
+.guida{font-size:17px;line-height:1.5}
+.guida-titolo{font-size:24px;line-height:1.15;margin:4px 0 4px}
+.guida-breve{color:var(--grigio);margin:0 0 10px;font-size:15px}
+.guida-indice{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;scrollbar-width:thin}
+.guida-indice .filtro{white-space:nowrap;flex:0 0 auto}
+.guida-sezione{scroll-margin-top:118px}
+.guida-sezione .titoletto{font-size:19px;margin:22px 0 8px}
+.guida p{margin:0 0 10px}
+.guida ul,.guida ol{margin:0 0 12px;padding-left:22px}
+.guida li{margin-bottom:7px}
+.guida ol.passi{padding-left:0;list-style:none;counter-reset:passo}
+.guida ol.passi>li{counter-increment:passo;position:relative;padding-left:38px;margin-bottom:10px}
+.guida ol.passi>li::before{content:counter(passo);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--rosso);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+.richiamo{border:1px solid var(--linea);border-left:5px solid var(--grigio);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:var(--pannello);font-size:16px}
+.richiamo .etichetta{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;color:var(--grigio)}
+.richiamo ul{margin:0;padding-left:18px}
+.richiamo p{margin:0}
+.richiamo li:last-child{margin-bottom:0}
+.richiamo.regole{border-left-color:#ffd400}
+.richiamo.regole .etichetta{color:#ffd400}
+.richiamo.sicurezza{border-left-color:var(--rosso)}
+.richiamo.sicurezza .etichetta{color:var(--rosso)}
+.richiamo.nell-app{border-left-color:var(--bianco)}
+.richiamo.nell-app .etichetta{color:var(--bianco)}
+.richiamo.nell-app .piccolo{margin-top:8px}
+.dialogo{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.battuta{border-radius:12px;padding:8px 11px;max-width:94%;border:1px solid var(--linea)}
+.battuta.tu{align-self:flex-start;background:#1c0000;border-color:var(--rosso)}
+.battuta.lui{align-self:flex-end;background:var(--pannello)}
+.battuta .chi,.riga-cw .chi{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--grigio);margin-bottom:2px}
+.battuta.tu .chi,.riga-cw.tu .chi{color:var(--rosso)}
+.battuta .frase{margin:0;font-weight:600}
+.nota-battuta{display:block;margin-top:4px;font-size:13px;color:var(--grigio)}
+.righe-cw{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.riga-cw{border:1px solid var(--linea);border-radius:12px;padding:9px 11px;background:#000}
+.riga-cw.tu{border-color:var(--rosso)}
+.riga-cw .chi{display:block}
+.morse-testo{display:block;font:700 17px/1.45 ui-monospace,monospace;letter-spacing:.5px;overflow-wrap:anywhere;color:var(--bianco)}
+.vuol-dire{margin:5px 0 7px!important;font-size:15px;color:var(--grigio)}
+.tabella-scorri{overflow-x:auto;margin:0 0 12px}
+.tabella-guida{font-size:15px}
+.tabella-guida td{vertical-align:top}
+.tabella-guida td.sigla{white-space:nowrap;font-size:16px;padding-right:10px}
+.modello{border:1px solid var(--linea);border-radius:12px;margin:0 0 12px;overflow:hidden}
+.modello-testa{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--pannello);border-bottom:1px solid var(--linea);font-size:15px}
+.modello pre{margin:0;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font:500 14px/1.45 ui-monospace,monospace;color:var(--bianco);background:#000}
+.guida-fonti{margin-top:22px;border-top:1px solid var(--linea)}
+.guida-fonti ol{font-size:14px;color:var(--grigio)}
+.guida-fonti a{color:var(--bianco);font-weight:800;text-decoration:none;padding:4px 6px}
+.come-si-fa{min-height:34px;padding:3px 10px;font-size:13px;font-weight:700;border-width:1px;border-radius:999px;color:var(--grigio)}
+main>.come-si-fa{margin:0 0 8px}
+.testa-modulo{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.testa-modulo .titoletto{margin:0}
+.testo-rapporto{font:500 14px/1.45 ui-monospace,monospace;letter-spacing:0;margin-top:8px}
+.rapporto .riquadro{margin-top:8px}

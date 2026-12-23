@@ -145,9 +145,9 @@ export const SINPO = {
   nota: "Cinque cifre da 1 a 5 per il rapporto d'ascolto (radioascolto, stazioni di radiodiffusione e di servizio). Esempio: 4 4 3 4 4. L'ultima cifra è un giudizio a sé sulla comodità d'ascolto, non la media delle altre.",
   colonne: [
     {lettera: "S", nome: "segnale", valori: ["appena udibile", "scarso", "discreto", "buono", "eccellente"]},
-    {lettera: "I", nome: "interferenza da altre stazioni", valori: ["fortissima", "forte", "moderata", "lieve", "nessuna"]},
-    {lettera: "N", nome: "rumore (scariche, disturbi)", valori: ["fortissimo", "forte", "moderato", "lieve", "nessuno"]},
-    {lettera: "P", nome: "propagazione (evanescenza)", valori: ["molto veloce", "veloce", "moderata", "lenta", "nessuna"]},
+    {lettera: "I", nome: "interferenza da altre stazioni", valori: ["estrema", "forte", "moderata", "lieve", "nessuna"]},
+    {lettera: "N", nome: "rumore (scariche, disturbi)", valori: ["estremo", "forte", "moderato", "lieve", "nessuno"]},
+    {lettera: "P", nome: "disturbi di propagazione (evanescenza)", valori: ["estremi", "forti", "moderati", "lievi", "nessuno"]},
     {lettera: "O", nome: "giudizio complessivo (overall)", valori: ["inutilizzabile", "scarso", "discreto", "buono", "eccellente"]}
   ]
 };

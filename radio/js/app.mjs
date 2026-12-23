@@ -1,15 +1,16 @@
 // Stazione Ottobre Rosso (già RR Radio) · Round Robin Labs: registro di stazione, decodifica ed esercizi CW, codici; senza internet.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.4.2";
-import {nuovoRtty} from "./rtty.mjs?v=0.4.2";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.4.2";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.4.2";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.4.2";
-import {montaCodici} from "./vista-codici.mjs?v=0.4.2";
-import {apri as apriArchivio, st as statoRegistro, seMemoriaPiena} from "./archivio.mjs?v=0.4.2";
-import {montaRegistro, montaPosizione} from "./vista-registro.mjs?v=0.4.2";
-import {montaStazione} from "./vista-stazione.mjs?v=0.4.2";
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.5.0";
+import {nuovoRtty} from "./rtty.mjs?v=0.5.0";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.5.0";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.5.0";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.5.0";
+import {montaCodici} from "./vista-codici.mjs?v=0.5.0";
+import {apri as apriArchivio, st as statoRegistro, seMemoriaPiena} from "./archivio.mjs?v=0.5.0";
+import {montaRegistro, montaPosizione} from "./vista-registro.mjs?v=0.5.0";
+import {montaStazione} from "./vista-stazione.mjs?v=0.5.0";
+import {montaGuide} from "./vista-guide.mjs?v=0.5.0";
 
-const VERSIONE = "0.4.2";
+const VERSIONE = "0.5.0";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -30,11 +31,14 @@ addEventListener("unhandledrejection", e => avviso("Errore del programma: " + (e
 
 // ---------- mattoncini e sezioni ----------
 // Si apre sempre sui mattoncini; ogni sezione è un passo nella cronologia, così il tasto Indietro torna indietro.
-const VISTE = ["home", "log", "cw", "rtty", "codici", "stazione"];
-const TITOLI = {home: "Stazione Ottobre Rosso", log: "Log di stazione", cw: "CW", rtty: "RTTY", codici: "Codici", stazione: "Stazione"};
+const VISTE = ["home", "log", "cw", "rtty", "codici", "guide", "stazione"];
+const TITOLI = {home: "Stazione Ottobre Rosso", log: "Log di stazione", cw: "CW", rtty: "RTTY", codici: "Codici", guide: "Guide", stazione: "Stazione"};
+const scorrimento = {}; // dove si era in ogni sezione: tornando indietro la si ritrova lì
+let guide = null;
 function mostraScheda(nome, {storia = true} = {}) {
   if (!VISTE.includes(nome)) nome = "home";
   const prima = imp.scheda;
+  scorrimento[prima] = scrollY;
   imp.scheda = nome; salvaImp();
   for (const v of VISTE) $("vista-" + v).hidden = v !== nome;
   $("indietro").hidden = nome === "home";
@@ -43,7 +47,8 @@ function mostraScheda(nome, {storia = true} = {}) {
   $("pos-pannello").hidden = true;
   if (nome === "cw" || nome === "rtty") mostraScheda.ultima = nome;
   if (storia && nome !== "home" && prima !== nome) history.pushState({v: nome, d: (history.state?.d || 0) + 1}, "");
-  if (prima !== nome) scrollTo(0, 0);
+  if (nome === "guide" && storia) guide?.elenco(); // dal mattoncino si arriva sempre all'elenco
+  if (prima !== nome) scrollTo(0, storia ? 0 : scorrimento[nome] || 0);
   aggiornaSegni();
 }
 document.querySelectorAll("[data-vai]").forEach(b => b.addEventListener("click", () => mostraScheda(b.dataset.vai)));
@@ -732,12 +737,23 @@ preparaOffline();
 function orologio() { const d = new Date(); $("orologio").textContent = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`; }
 orologio(); setInterval(orologio, 10000);
 
+// GUIDE: l'elenco c'è subito; gli esempi prendono nominativo, nome e QTH dai dati di STAZIONE.
+function portaInMorse(testo) {
+  $("tx-testo").value = testo; imp.messaggio = testo; salvaImp(); fermaTx(); preparaTx();
+  mostraScheda("cw"); mostraCw("esercizio"); mostraEs("testo");
+  avviso("Frase pronta in Morse: ▶ SUONA per ascoltarla, poi battila. Indietro torna alla guida.", 6000);
+}
+guide = montaGuide({radice: $("vista-guide"), stazione: () => statoRegistro()?.stazione, inMorse: portaInMorse,
+  vai: dove => mostraScheda(dove), mostra: () => mostraScheda("guide"), avviso});
+const apriGuida = id => guide.apri(id);
+document.querySelectorAll("[data-guida]").forEach(b => b.addEventListener("click", () => apriGuida(b.dataset.guida)));
+
 // Registro, posizione e stazione: partono quando il registro è stato letto dalla memoria del telefono.
 seMemoriaPiena(e => avviso("Memoria del telefono piena: il registro non si è salvato. Fai subito la copia in Excel da STAZIONE. (" + e.message + ")", 0));
 const registro = {apriNuovo: () => avviso("Registro non ancora pronto.")};
 apriArchivio().then(() => {
   let stazione = null;
-  Object.assign(registro, montaRegistro({radice: $("vista-log"), avviso, vaiAStazione: () => { mostraScheda("stazione"); stazione?.riprendi(); }}));
+  Object.assign(registro, montaRegistro({radice: $("vista-log"), avviso, apriGuida, vaiAStazione: () => { mostraScheda("stazione"); stazione?.riprendi(); }}));
   montaPosizione({bottonePos: $("posizione"), pannello: $("pos-pannello"), avviso});
   const info = $("info"); info.hidden = false;
   stazione = montaStazione({radice: $("vista-stazione"), avviso, scarica, info});

@@ -7,14 +7,14 @@
 <title>Stazione Ottobre Rosso · IU1XJQ</title>
 <link rel="icon" href="./round-robin-logo.png" type="image/png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./radio.css?v=0.4.2">
+<link rel="stylesheet" href="./radio.css?v=0.5.0">
 </head>
 <body>
 <div class="cima">
 <header class="testata">
   <button type="button" id="indietro" class="indietro" aria-label="Torna ai mattoncini" hidden>‹</button>
   <img src="./round-robin-logo.png" alt="" class="logo">
-  <div class="titolo"><strong id="titolo-sezione">Stazione Ottobre Rosso</strong><small>IU1XJQ · Round Robin Labs™ · <span id="versione">versione 0.4.2</span></small></div>
+  <div class="titolo"><strong id="titolo-sezione">Stazione Ottobre Rosso</strong><small>IU1XJQ · Round Robin Labs™ · <span id="versione">versione 0.5.0</span></small></div>
 </header>
 <div class="barra-stato">
   <button type="button" id="posizione" class="posizione">📍 Dove sei?</button>
@@ -31,7 +31,8 @@
     <button type="button" class="mattoncino grande" data-vai="log"><span class="ico">📒</span><b>LOG DI STAZIONE</b><small>QSO e ascolti · anche a voce</small></button>
     <button type="button" class="mattoncino" data-vai="cw"><span class="ico">▬ ●</span><b>CW</b><small>decodifica · esercizi</small></button>
     <button type="button" class="mattoncino" data-vai="codici"><span class="ico">Q</span><b>CODICI</b><small>Q · sigle · RST · SINPO</small></button>
-    <button type="button" class="mattoncino grande" data-vai="stazione"><span class="ico">📡</span><b>STAZIONE</b><small>apparati · antenne · copia di sicurezza</small></button>
+    <button type="button" class="mattoncino" data-vai="guide"><span class="ico">📖</span><b>GUIDE</b><small>come si fa un QSO · un rapporto d'ascolto</small></button>
+    <button type="button" class="mattoncino" data-vai="stazione"><span class="ico">📡</span><b>STAZIONE</b><small>apparati · antenne · copia</small></button>
   </div>
   <p class="nota">Scegli che cosa fai. Da ogni mattoncino torni qui con ‹ in alto o con il tasto Indietro del telefono. In alto: dove sei (tocca per cambiarlo) e l'ora UTC, quella del registro.</p>
 </main>
@@ -48,6 +49,7 @@
     <button type="button" class="sottoscheda attiva" data-cw="ricevi">DECODIFICA</button>
     <button type="button" class="sottoscheda" data-cw="esercizio">ESERCIZI</button>
   </div>
+  <button type="button" class="come-si-fa" data-guida="qso-cw">❓ Come si fa un QSO in CW</button>
 
   <div id="cw-ricevi">
     <button type="button" id="btn-ascolto" class="ascolto largo">▶ ASCOLTA</button>
@@ -239,6 +241,9 @@
 <!-- ================= LOG DI STAZIONE ================= -->
 <main id="vista-log" class="vista" hidden></main>
 
+<!-- ================= GUIDE ================= -->
+<main id="vista-guide" class="vista" hidden></main>
+
 <!-- ================= STAZIONE ================= -->
 <main id="vista-stazione" class="vista" hidden></main>
 <div id="info" hidden>
@@ -246,6 +251,6 @@
   <p class="nota">Nessun dato esce dal telefono: l'audio si elabora qui e il registro resta nella memoria del telefono finché non ne fai una copia. Elenco delle località per il locatore: GeoNames (www.geonames.org, licenza CC BY 4.0), più alcuni porti delle Isole Ionie aggiunti a mano.</p>
 </div>
 
-<script type="module" src="./js/app.mjs?v=0.4.2"></script>
+<script type="module" src="./js/app.mjs?v=0.5.0"></script>
 </body>
 </html>

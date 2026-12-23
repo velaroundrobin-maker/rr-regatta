@@ -1,6 +1,6 @@
 // Stazione Ottobre Rosso · il registro salvato nel telefono, condiviso fra le schermate (Log e Stazione).
-import {carica, salva, CHIAVE} from "./registro.mjs?v=0.4.2";
-import {leggiLocalita} from "./locatore.mjs?v=0.4.2";
+import {carica, salva, CHIAVE} from "./registro.mjs?v=0.5.0";
+import {leggiLocalita} from "./locatore.mjs?v=0.5.0";
 
 let stato = null;
 const chi = new Set();
@@ -28,6 +28,6 @@ export const seMemoriaPiena = f => { alertaMemoria = f; };
 // Elenco delle località (≈ 28.000, circa 1 MB): si carica solo quando serve.
 let localita = null;
 export async function elencoLocalita() {
-  if (!localita) localita = fetch("./dati/localita.txt?v=0.4.2").then(r => r.text()).then(leggiLocalita).catch(e => { localita = null; throw e; });
+  if (!localita) localita = fetch("./dati/localita.txt?v=0.5.0").then(r => r.text()).then(leggiLocalita).catch(e => { localita = null; throw e; });
   return localita;
 }
