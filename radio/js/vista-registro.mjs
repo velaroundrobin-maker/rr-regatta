@@ -1,11 +1,11 @@
 // Stazione Ottobre Rosso · mattoncino Log di stazione: elenco, modulo (anche a voce) e posizione («Dove sei?»).
-import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.5.2";
-import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.5.2";
-import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.5.2";
-import {interpreta} from "./dettato.mjs?v=0.5.2";
-import {SINPO} from "./codici.mjs?v=0.5.2";
-import {rapportoAscolto} from "./rapporto.mjs?v=0.5.2";
-import {etichetta} from "./icone.mjs?v=0.5.2";
+import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.5.3";
+import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.5.3";
+import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.5.3";
+import {interpreta} from "./dettato.mjs?v=0.5.3";
+import {SINPO} from "./codici.mjs?v=0.5.3";
+import {rapportoAscolto} from "./rapporto.mjs?v=0.5.3";
+import {etichetta} from "./icone.mjs?v=0.5.3";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);

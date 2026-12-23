@@ -288,3 +288,5 @@ button,.bottone{text-align:center}
 .riquadro .comandi:not(.grandi)>button,.riquadro .comandi:not(.grandi)>.bottone{font-size:15px}
 #tx-indietro{flex:0 0 58px}
 #cw-log{white-space:nowrap;padding-left:10px;padding-right:10px}
+/* 0.5.3: i simboli dei comandi (▶ ◀ ⚠) restano a tratto come le icone, mai faccine colorate del telefono. */
+html{font-variant-emoji:text}

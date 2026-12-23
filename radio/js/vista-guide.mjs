@@ -1,7 +1,7 @@
 // Stazione Ottobre Rosso · mattoncino Guide: elenco delle guide e lettura di una guida, senza internet.
-import {GUIDE, VERIFICATE, guida as trova, valori, riempi} from "./guide.mjs?v=0.5.2";
-import {nonTrasmissibili} from "./morse.mjs?v=0.5.2";
-import {icona} from "./icone.mjs?v=0.5.2";
+import {GUIDE, VERIFICATE, guida as trova, valori, riempi} from "./guide.mjs?v=0.5.3";
+import {nonTrasmissibili} from "./morse.mjs?v=0.5.3";
+import {icona} from "./icone.mjs?v=0.5.3";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);

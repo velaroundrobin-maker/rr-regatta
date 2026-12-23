@@ -5,7 +5,7 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
-## Versione 0.5.1 e 0.5.2 (23/12/2026) — revisione di forma: scritte, icone, moduli
+## Versione 0.5.1, 0.5.2 e 0.5.3 (23/12/2026) — revisione di forma: scritte, icone, moduli
 
 Nessuna funzione nuova: tutta l'app riletta schermata per schermata, guardando come fanno i migliori.
 
@@ -22,6 +22,8 @@ Nessuna funzione nuova: tutta l'app riletta schermata per schermata, guardando c
 - Bottoni della stessa riga alti uguali, nessuna scritta che va a capo a metà (anche a 320 px), nessuno scorrimento orizzontale.
 
 **0.5.2.** Tolto l'ultimo «SALVA» gridato (nell'avviso dopo il dettato) e aggiunta la prova che controlla anche avvisi e testi di aiuto.
+
+**0.5.3.** I simboli dei comandi rimasti (▶ ◀ ⚠) si chiedono al telefono in forma di testo (`font-variant-emoji: text`), così non diventano faccine colorate accanto alle icone a tratto. Da controllare sul telefono vero.
 
 **Prove.** 75 prove automatiche (5 nuove sullo stile); in Chrome a 360, 384 e 800 px tutto il giro (registro, dettato, GPS, SINPO, Excel/ADIF, CW, guide, lettera del rapporto) senza errori; ogni schermata fotografata e riguardata.
 

@@ -1,16 +1,16 @@
 // Stazione Ottobre Rosso (già RR Radio) · Round Robin Labs: registro di stazione, decodifica ed esercizi CW, codici; senza internet.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.5.2";
-import {nuovoRtty} from "./rtty.mjs?v=0.5.2";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.5.2";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.5.2";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.5.2";
-import {montaCodici} from "./vista-codici.mjs?v=0.5.2";
-import {apri as apriArchivio, st as statoRegistro, seMemoriaPiena} from "./archivio.mjs?v=0.5.2";
-import {montaRegistro, montaPosizione} from "./vista-registro.mjs?v=0.5.2";
-import {montaStazione} from "./vista-stazione.mjs?v=0.5.2";
-import {montaGuide} from "./vista-guide.mjs?v=0.5.2";
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.5.3";
+import {nuovoRtty} from "./rtty.mjs?v=0.5.3";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.5.3";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.5.3";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.5.3";
+import {montaCodici} from "./vista-codici.mjs?v=0.5.3";
+import {apri as apriArchivio, st as statoRegistro, seMemoriaPiena} from "./archivio.mjs?v=0.5.3";
+import {montaRegistro, montaPosizione} from "./vista-registro.mjs?v=0.5.3";
+import {montaStazione} from "./vista-stazione.mjs?v=0.5.3";
+import {montaGuide} from "./vista-guide.mjs?v=0.5.3";
 
-const VERSIONE = "0.5.2";
+const VERSIONE = "0.5.3";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
