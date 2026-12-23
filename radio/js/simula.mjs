@@ -1,7 +1,7 @@
 // RR Radio · simulatore di CW per le prove: una macchina perfetta oppure una mano umana
 // (irregolare, con linee più o meno lunghe, pause lunghe, esitazioni, velocità che cambia),
 // e il canale radio (rumore, evanescenza, deriva del tono, un'altra stazione vicina).
-import {inMorse, durataPunto} from "./morse.mjs?v=0.4.1";
+import {inMorse, durataPunto} from "./morse.mjs?v=0.4.2";
 
 export function casuale(seme = 1) {
   let s = (seme >>> 0) || 1;

@@ -1,7 +1,7 @@
 // Stazione Ottobre Rosso · mattoncino STAZIONE: dati di stazione, apparati e antenne, copia di sicurezza, informazioni.
-import {st, cambiato, quandoCambia} from "./archivio.mjs?v=0.4.1";
-import {fogliExcel, daFogliExcel, unisci, adif, nomeCopia} from "./registro.mjs?v=0.4.1";
-import {scriviXlsx, leggiXlsx} from "./xlsx.mjs?v=0.4.1";
+import {st, cambiato, quandoCambia} from "./archivio.mjs?v=0.4.2";
+import {fogliExcel, daFogliExcel, unisci, adif, nomeCopia} from "./registro.mjs?v=0.4.2";
+import {scriviXlsx, leggiXlsx} from "./xlsx.mjs?v=0.4.2";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);

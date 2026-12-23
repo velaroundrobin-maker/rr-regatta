@@ -1,9 +1,9 @@
 // Stazione Ottobre Rosso · mattoncino LOG DI STAZIONE: elenco, modulo (anche a voce) e posizione («Dove sei?»).
-import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.4.1";
-import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.4.1";
-import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.4.1";
-import {interpreta} from "./dettato.mjs?v=0.4.1";
-import {SINPO} from "./codici.mjs?v=0.4.1";
+import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.4.2";
+import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.4.2";
+import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.4.2";
+import {interpreta} from "./dettato.mjs?v=0.4.2";
+import {SINPO} from "./codici.mjs?v=0.4.2";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);
@@ -447,7 +447,7 @@ export function montaPosizione({bottonePos, pannello, avviso}) {
       imposta({lat, lon, loc: locatore(lat, lon, 8), nome, fonte: "gps", precisione: accuracy});
     }, e => {
       bGps.textContent = "📍 PRENDI DAL GPS"; bGps.disabled = false;
-      avviso(e.code === 1 ? "Posizione non consentita: abilitala dal lucchetto accanto all'indirizzo." : "GPS senza risposta: riprova all'aperto, oppure scrivi il paese.", 6000);
+      avviso(e.code === 1 ? "Posizione non consentita: dai il permesso a Chrome (Impostazioni del telefono › App › Chrome › Autorizzazioni › Posizione), oppure scrivi il paese." : "GPS senza risposta: riprova all'aperto, oppure scrivi il paese.", 6000);
     }, {enableHighAccuracy: true, timeout: 30000, maximumAge: 60000});
   }
   bottonePos.addEventListener("click", () => { pannello.hidden = !pannello.hidden; descrivi(); });

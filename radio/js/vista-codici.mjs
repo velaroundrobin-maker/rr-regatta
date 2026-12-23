@@ -1,6 +1,6 @@
 // Stazione Ottobre Rosso · scheda CODICI: codice Q, sigle, prosegni, RST, SINPO e alfabeto fonetico.
-import {GRUPPI, VOCI, RST, SINPO, ALFABETO, NUMERI, cerca, tabellaCercata} from "./codici.mjs?v=0.4.1";
-import {inMorse} from "./morse.mjs?v=0.4.1";
+import {GRUPPI, VOCI, RST, SINPO, ALFABETO, NUMERI, cerca, tabellaCercata} from "./codici.mjs?v=0.4.2";
+import {inMorse} from "./morse.mjs?v=0.4.2";
 
 const CHIAVE = "rr-radio-codici";
 const segni = codice => [...codice].map(e => e === "." ? "●" : "▬").join(" ");

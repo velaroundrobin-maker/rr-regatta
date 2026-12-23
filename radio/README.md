@@ -5,9 +5,11 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
-## Versione 0.4.1 (23/12/2026)
+## Versione 0.4.1 e 0.4.2 (23/12/2026)
 
 - Testi del dettato: i suggerimenti nominano il bottone come appare («Compila i campi dal testo»).
+- Posizione non consentita: il messaggio dice dove dare il permesso anche con l'app installata (senza barra dell'indirizzo).
+- Guida: «RR 2.0 Guida Stazione Ottobre Rosso 23-12-2026» (Word e PDF) sul Drive in RR 2.0 App Radio e su E:.
 
 ## Versione 0.4.0 (23/12/2026) — mattoncini e registro di stazione
 
