@@ -1,5 +1,5 @@
 // Stazione Ottobre Rosso · dal QSO detto a voce ai campi del registro.
-import {breveAntenna, breveApparato} from "./registro.mjs?v=0.5.0";
+import {breveAntenna, breveApparato} from "./registro.mjs?v=0.5.1";
 // Il testo arriva dal riconoscimento vocale (del browser o della tastiera del telefono); qui si cercano
 // nominativo (anche compitato con l'alfabeto fonetico), nome, QTH, rapporti, frequenza, ponte, modo, potenza, antenna.
 

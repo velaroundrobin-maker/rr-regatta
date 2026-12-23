@@ -1,16 +1,16 @@
 // Stazione Ottobre Rosso (già RR Radio) · Round Robin Labs: registro di stazione, decodifica ed esercizi CW, codici; senza internet.
-import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.5.0";
-import {nuovoRtty} from "./rtty.mjs?v=0.5.0";
-import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.5.0";
-import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.5.0";
-import {pianifica, tonoFisso} from "./suono.mjs?v=0.5.0";
-import {montaCodici} from "./vista-codici.mjs?v=0.5.0";
-import {apri as apriArchivio, st as statoRegistro, seMemoriaPiena} from "./archivio.mjs?v=0.5.0";
-import {montaRegistro, montaPosizione} from "./vista-registro.mjs?v=0.5.0";
-import {montaStazione} from "./vista-stazione.mjs?v=0.5.0";
-import {montaGuide} from "./vista-guide.mjs?v=0.5.0";
+import {nuovoDecimatore, nuovoSpettro, mediana} from "./dsp.mjs?v=0.5.1";
+import {nuovoRtty} from "./rtty.mjs?v=0.5.1";
+import {MORSE, inMorse, tempi, durataTotale, nuovoDecodificatoreCw, nuovoInterprete, normalizza, nonTrasmissibili} from "./morse.mjs?v=0.5.1";
+import {KOCH, FRASI, gruppo, confronta} from "./esercizio.mjs?v=0.5.1";
+import {pianifica, tonoFisso} from "./suono.mjs?v=0.5.1";
+import {montaCodici} from "./vista-codici.mjs?v=0.5.1";
+import {apri as apriArchivio, st as statoRegistro, seMemoriaPiena} from "./archivio.mjs?v=0.5.1";
+import {montaRegistro, montaPosizione} from "./vista-registro.mjs?v=0.5.1";
+import {montaStazione} from "./vista-stazione.mjs?v=0.5.1";
+import {montaGuide} from "./vista-guide.mjs?v=0.5.1";
 
-const VERSIONE = "0.5.0";
+const VERSIONE = "0.5.1";
 const $ = id => document.getElementById(id);
 const CHIAVE = "rr-radio-impostazioni";
 const FMIN = 200, FMAX = 3000;
@@ -43,6 +43,7 @@ function mostraScheda(nome, {storia = true} = {}) {
   for (const v of VISTE) $("vista-" + v).hidden = v !== nome;
   $("indietro").hidden = nome === "home";
   $("titolo-sezione").textContent = TITOLI[nome];
+  $("sottotitolo").textContent = nome === "home" ? `IU1XJQ · Round Robin Labs™ · versione ${VERSIONE}` : "Stazione Ottobre Rosso · IU1XJQ";
   $("cascata-box").hidden = !(nome === "rtty" || nome === "cw" && imp.cwSotto === "ricevi");
   $("pos-pannello").hidden = true;
   if (nome === "cw" || nome === "rtty") mostraScheda.ultima = nome;
@@ -258,13 +259,13 @@ async function avviaAscolto() {
   }
   const muto = c.createGain(); muto.gain.value = 0;
   sorgente.connect(nodo); nodo.connect(muto); muto.connect(c.destination);
-  inAscolto = true; $("btn-ascolto").classList.add("attivo"); $("btn-ascolto").textContent = "■ FERMA";
+  inAscolto = true; $("btn-ascolto").classList.add("attivo"); $("btn-ascolto").textContent = "■ Ferma";
 }
 function fermaAscolto() {
   try { sorgente?.disconnect(); nodo?.disconnect(); } catch { /* già scollegati */ }
   flusso?.getTracks().forEach(t => t.stop());
   sorgente = nodo = flusso = null; inAscolto = false;
-  $("btn-ascolto").classList.remove("attivo"); $("btn-ascolto").textContent = "▶ ASCOLTA";
+  $("btn-ascolto").classList.remove("attivo"); $("btn-ascolto").textContent = "▶ Ascolta";
   livello(0, 0); $("livello").style.width = "0";
 }
 $("btn-ascolto").addEventListener("click", () => inAscolto ? fermaAscolto() : avviaAscolto());
@@ -284,7 +285,7 @@ $("cw-prova").addEventListener("click", async () => {
   if (provaInCorso) return;
   if (!inAscolto) await avviaAscolto();
   if (!inAscolto) return;
-  provaInCorso = true; $("cw-prova").textContent = "… in prova";
+  provaInCorso = true; $("cw-prova").textContent = "In prova…";
   const box = $("cw-esito-prova"); box.hidden = false; box.textContent = "Ascolta: il telefono suona «" + FRASE_PROVA + "» a 15 ppm.";
   const inizio = $("cw-testo").textContent.length;
   const seq = tempi(inMorse(FRASE_PROVA), 15);
@@ -298,7 +299,7 @@ $("cw-prova").addEventListener("click", async () => {
     sm.textContent = `Letto: «${letto || "niente"}». ${r.giuste} lettere giuste su ${r.lettere}.` +
       (r.percento < 90 ? " Alza il volume, togli i rumori vicini e riprova; il telefono non deve essere in modalità silenziosa." : " Il ricevitore funziona.");
     box.append(sm);
-    provaInCorso = false; $("cw-prova").textContent = "▶ PROVA COL TELEFONO";
+    provaInCorso = false; $("cw-prova").textContent = "▶ Prova col telefono";
   }, (durataTotale(seq) + 3.5) * 1000);
 });
 
@@ -318,7 +319,7 @@ for (const [id, chiave] of [["rt-sel-shift", "rtShift"], ["rt-sel-baud", "rtBaud
 let registrazione = null;
 $("btn-registra").addEventListener("click", () => {
   if (!registrazione) {
-    if (!inAscolto) { avviso("Prima tocca ▶ ASCOLTA."); return; }
+    if (!inAscolto) { avviso("Prima tocca «Ascolta»."); return; }
     registrazione = []; $("btn-registra").textContent = "■ Ferma e salva"; $("btn-registra").classList.add("principale");
     return;
   }
@@ -459,7 +460,7 @@ function mostraLettera(k, fatti = 0) {
   if (s) {
     const n = tx.lettere.indexOf(k) + 1;
     dove = `lettera ${n} di ${tx.lettere.length}` + (s.copia === 2 ? " · ripetizione" : "");
-    if (tx.modo !== "guida" && tx.modo !== "suona" && k > 0 && tx.invio[k - 1]?.spazio) dove = "NUOVA PAROLA: prima fai una pausa lunga · " + dove;
+    if (tx.modo !== "guida" && tx.modo !== "suona" && k > 0 && tx.invio[k - 1]?.spazio) dove = "Nuova parola: prima fai una pausa lunga · " + dove;
   } else if (tx.lettere.length) dove = `${tx.lettere.length} lettere · circa ${Math.max(1, Math.round(durataTx()))} s a ${imp.ppmTx} ppm`;
   $("tx-dove").textContent = dove;
   if (!s) evidenzia(-1);
@@ -485,9 +486,9 @@ function vibraSequenza(seq) {
   navigator.vibrate(p.length ? [0, ...p.slice(1)] : 0);
 }
 function aggiornaBottoni() {
-  $("tx-guida").textContent = tx.modo === "guida" ? "❚❚ PAUSA" : "▶ A RITMO";
-  $("tx-suona").textContent = tx.modo === "suona" ? "■ FERMA" : "▶ SUONA";
-  $("tx-prova").textContent = tx.prova ? "■ FERMA IL TONO" : "TONO DI PROVA";
+  $("tx-guida").textContent = tx.modo === "guida" ? "❚❚ Pausa" : "▶ A ritmo";
+  $("tx-suona").textContent = tx.modo === "suona" ? "■ Ferma" : "▶ Suona";
+  $("tx-prova").textContent = tx.prova ? "■ Ferma il tono" : "Tono di prova";
 }
 function fermaTx() {
   cancelAnimationFrame(tx.raf);
@@ -693,7 +694,7 @@ $("es-suona").addEventListener("click", () => {
 });
 $("es-ripeti").addEventListener("click", suonaGruppo);
 function controllaAscolto() {
-  if (!esGruppo) { avviso("Tocca prima ▶ NUOVO."); return; }
+  if (!esGruppo) { avviso("Tocca prima «Nuovo»."); return; }
   const r = confronta(esGruppo, $("es-risposta").value);
   const box = $("es-risultato"); coloraConfronto(box, r, true);
   const sm = document.createElement("small");
@@ -725,7 +726,6 @@ async function preparaOffline() {
 }
 
 // ---------- avvio ----------
-$("versione").textContent = "versione " + VERSIONE;
 mostraScheda.ultima = "cw";
 mostraCw(imp.cwSotto); mostraEs(imp.esModo);
 preparaTx(); aiutoFrase(); ricominciaEs(); mostraLivello();
@@ -741,7 +741,7 @@ orologio(); setInterval(orologio, 10000);
 function portaInMorse(testo) {
   $("tx-testo").value = testo; imp.messaggio = testo; salvaImp(); fermaTx(); preparaTx();
   mostraScheda("cw"); mostraCw("esercizio"); mostraEs("testo");
-  avviso("Frase pronta in Morse: ▶ SUONA per ascoltarla, poi battila. Indietro torna alla guida.", 6000);
+  avviso("Frase pronta in Morse: tocca «Suona» per ascoltarla, poi battila. Con Indietro torni alla guida.", 6000);
 }
 guide = montaGuide({radice: $("vista-guide"), stazione: () => statoRegistro()?.stazione, inMorse: portaInMorse,
   vai: dove => mostraScheda(dove), mostra: () => mostraScheda("guide"), avviso});
@@ -749,7 +749,7 @@ const apriGuida = id => guide.apri(id);
 document.querySelectorAll("[data-guida]").forEach(b => b.addEventListener("click", () => apriGuida(b.dataset.guida)));
 
 // Registro, posizione e stazione: partono quando il registro è stato letto dalla memoria del telefono.
-seMemoriaPiena(e => avviso("Memoria del telefono piena: il registro non si è salvato. Fai subito la copia in Excel da STAZIONE. (" + e.message + ")", 0));
+seMemoriaPiena(e => avviso("Memoria del telefono piena: il registro non si è salvato. Fai subito la copia in Excel da Stazione. (" + e.message + ")", 0));
 const registro = {apriNuovo: () => avviso("Registro non ancora pronto.")};
 apriArchivio().then(() => {
   let stazione = null;

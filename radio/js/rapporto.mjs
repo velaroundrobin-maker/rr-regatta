@@ -35,7 +35,7 @@ function luogo(voce, staz) {
 }
 const frequenza = f => { const t = String(f ?? "").trim(); return t ? t.replace(".", ",") : ""; };
 
-// voce: una voce di ASCOLTI; staz: i dati di STAZIONE. Restituisce {oggetto, testo, mancano}.
+// voce: una voce di Ascolti; staz: i dati di Stazione. Restituisce {oggetto, testo, mancano}.
 export function rapportoAscolto(voce = {}, staz = {}, {lingua = "it", tipo = "emittente"} = {}) {
   const it = lingua === "it";
   const mancano = [];
@@ -58,7 +58,7 @@ export function rapportoAscolto(voce = {}, staz = {}, {lingua = "it", tipo = "em
   const dove = dato(luogo(voce, staz), it ? "paese, provincia" : "town, province", it ? "luogo d'ascolto" : "location");
   const loc = String(voce.mioLoc || "").trim().slice(0, 6);
   const note = String(voce.note || "").trim();
-  const nome = dato(staz.operatore, it ? "nome e cognome" : "name and surname", it ? "il tuo nome (STAZIONE › Operatore)" : "your name");
+  const nome = dato(staz.operatore, it ? "nome e cognome" : "name and surname", it ? "il tuo nome (Stazione › Operatore)" : "your name");
   const mio = String(staz.nominativo || "").trim();
   const indirizzo = String(staz.qth || "").replace(/\s*—\s*/g, ", ").trim();
   const banda = String(voce.banda || "").trim();

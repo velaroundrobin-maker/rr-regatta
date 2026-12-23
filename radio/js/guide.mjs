@@ -3,7 +3,7 @@
 // (materiale della Biblioteca Radio del Radio Lab, IARU, ITU, norme italiane), controllate il 23/12/2026.
 // Tre piani tenuti distinti: tecnica (il testo), regole (riquadro «Regole»), sicurezza (riquadro «Sicurezza»).
 //
-// Segnaposto, riempiti con i dati di STAZIONE quando la guida si apre:
+// Segnaposto, riempiti con i dati di Stazione quando la guida si apre:
 //   {MIO} nominativo · {MIO_F} nominativo con l'alfabeto fonetico · {NOME} nome dell'operatore
 //   {QTH} località · {NOME_CW} e {QTH_CW} gli stessi, in maiuscolo per il Morse
 // Il corrispondente degli esempi (IK1YYY, Paolo, Savona) è inventato.
@@ -13,7 +13,7 @@
 //   ["tabella", {testa: [..], righe: [[..]..]}] · ["modello", {titolo, testo}]
 // Nel testo **così** è grassetto.
 
-import {ALFABETO, NUMERI} from "./codici.mjs?v=0.5.0";
+import {ALFABETO, NUMERI} from "./codici.mjs?v=0.5.1";
 
 export const VERIFICATE = "23/12/2026";
 
@@ -27,7 +27,7 @@ export const GUIDE = [
   // =====================================================================================
   {
     id: "qso-fonia",
-    icona: "🎙",
+    icona: "microfono",
     titolo: "Come si fa un QSO in fonia",
     breve: "Dalla prima chiamata ai saluti: in diretta e sul ponte.",
     sezioni: [
@@ -97,7 +97,7 @@ export const GUIDE = [
           "Nome e QTH: dilli una volta normali e, se servono, una volta lettera per lettera, sempre con lo stesso alfabeto (quello internazionale con gli stranieri).",
           "In fonia una frase chiara vale più di tante sigle: il codice Q si usa quando serve davvero."
         ]],
-        ["app", "L'alfabeto fonetico e il codice Q sono nel mattoncino CODICI.", {vai: "codici", etichetta: "Apri CODICI"}]
+        ["app", "L'alfabeto fonetico e il codice Q sono nel mattoncino Codici.", {vai: "codici", etichetta: "Apri Codici"}]
       ]},
       {t: "Il rapporto", b: [
         ["p", "In fonia il rapporto ha due cifre, **R** e **S**."],
@@ -110,7 +110,7 @@ export const GUIDE = [
           "Dai un **rapporto vero**: all'altro serve per capire come va la sua stazione. Un «5 9» di cortesia non serve a nessuno.",
           "**Sul ponte** lo S-meter misura il ponte, non il corrispondente: di' come lo senti («arrivi bene, senza fruscio»)."
         ]],
-        ["app", "Il significato di ogni cifra è in CODICI › RST.", {vai: "codici", etichetta: "Apri CODICI"}]
+        ["app", "Il significato di ogni cifra è in Codici › RST.", {vai: "codici", etichetta: "Apri Codici"}]
       ]},
       {t: "Esempio: un QSO in diretta", b: [
         ["p", "Un modello, non un copione. Tu sei {MIO}; IK1YYY è un nominativo di esempio."],
@@ -174,7 +174,7 @@ export const GUIDE = [
         ]]
       ]},
       {t: "Dopo il QSO: il registro", b: [
-        ["app", "Scrivi subito il collegamento: data e ora UTC, nominativo, frequenza, modo, rapporto dato e ricevuto. Lo fai a mano con + NUOVO QSO oppure parlando con 🎤 QSO A VOCE.", {vai: "log", etichetta: "Apri il LOG"}],
+        ["app", "Scrivi subito il collegamento: data e ora UTC, nominativo, frequenza, modo, rapporto dato e ricevuto. Lo fai a mano con «Nuovo QSO», oppure parlando con «QSO a voce».", {vai: "log", etichetta: "Apri il Log di stazione"}],
         ["regole", [
           "Saper tenere il registro di stazione è materia d'esame (Allegato 26, sub allegato D).",
           "Sull'**obbligo** di tenerlo le fonti non dicono la stessa cosa: la rubrica legale dell'ARI ritiene che ci sia ancora (cita l'art. 215, comma 2, del Codice, che punisce chi non lo tiene), mentre l'Allegato 26 del 2021 non lo ripete. Nel dubbio il registro si tiene sempre, e se ne fa la copia."
@@ -194,7 +194,7 @@ export const GUIDE = [
   // =====================================================================================
   {
     id: "rapporto-ascolto",
-    icona: "✉",
+    icona: "busta",
     titolo: "Come si fa un rapporto d'ascolto",
     breve: "Che cosa annotare, il SINPO, la lettera per chiedere la QSL.",
     sezioni: [
@@ -223,7 +223,7 @@ export const GUIDE = [
           "**Come arrivava:** le cinque cifre del SINPO; se c'era un'altra stazione che disturbava, quale e su che frequenza.",
           "**Con che cosa:** ricevitore, antenna, luogo d'ascolto."
         ]],
-        ["app", "Nel registro: LOG DI STAZIONE › ASCOLTI › + NUOVO ASCOLTO. Quello che hai sentito va nelle Note, con gli orari.", {vai: "log", etichetta: "Apri il LOG"}]
+        ["app", "Nel registro: Log di stazione › Ascolti › «Nuovo ascolto». Quello che hai sentito va nelle Note, con gli orari.", {vai: "log", etichetta: "Apri il Log di stazione"}]
       ]},
       {t: "2. Il codice SINPO", b: [
         ["p", "Cinque cifre da 1 a 5, una per lettera. È il codice della Raccomandazione ITU-R SM.1135."],
@@ -242,7 +242,7 @@ export const GUIDE = [
           "Si scrive con le cifre attaccate: «SINPO 34333».",
           "Alcune emittenti, e il modulo dell'AIR, usano il **SINFO**: al posto di P c'è F, la frequenza dell'evanescenza. Il **SIO** è la versione breve, con tre cifre."
         ]],
-        ["app", "Nel modulo dell'ascolto il SINPO si compone toccando le cifre; la tabella completa è in CODICI › SINPO.", {vai: "codici", etichetta: "Apri CODICI"}]
+        ["app", "Nel modulo dell'ascolto il SINPO si compone toccando le cifre; la tabella completa è in Codici › SINPO.", {vai: "codici", etichetta: "Apri Codici"}]
       ]},
       {t: "3. Rapporto a un'emittente", b: [
         ["punti", [
@@ -300,7 +300,7 @@ If this report agrees with your station log, I would be grateful for a QSL card 
 Thank you and best regards,
 [name and surname]
 [address, e-mail]`}],
-        ["app", "L'app scrive la lettera da sola con i dati dell'ascolto: apri un ascolto del registro e tocca ✉ PREPARA IL RAPPORTO D'ASCOLTO. Poi la controlli, la copi o la condividi.", {vai: "log", etichetta: "Apri il LOG"}]
+        ["app", "L'app scrive la lettera da sola con i dati dell'ascolto: apri un ascolto del registro e tocca «Prepara il rapporto d'ascolto». Poi la controlli, la copi o la condividi.", {vai: "log", etichetta: "Apri il Log di stazione"}]
       ]},
       {t: "4. Rapporto a un radioamatore", b: [
         ["p", "Non serve trascrivere che cosa si dicevano. Servono i dati con cui il radioamatore ritrova quel collegamento nel suo registro:"],
@@ -344,13 +344,13 @@ Thank you and best regards,
   // =====================================================================================
   {
     id: "qso-cw",
-    icona: "▬ ●",
+    icona: "cw",
     titolo: "Il QSO in CW",
     breve: "Lo schema fisso del collegamento in telegrafia, con le sigle da battere.",
     sezioni: [
       {t: "Che cos'è", b: [
         ["p", "In telegrafia il QSO segue uno **schema fisso fatto di sigle**: per questo due operatori che non hanno una lingua in comune si capiscono. Qui c'è il QSO «tipo»: si impara a memoria, poi si allunga."],
-        ["app", "Ogni riga in Morse di questa guida ha il bottone «in Morse»: la porta in CW › ESERCIZI › DAL TESTO AL MORSE, dove la ascolti e la batti.", {vai: "cw", etichetta: "Apri CW"}],
+        ["app", "Ogni riga in Morse di questa guida ha il bottone «in Morse»: la porta in CW › Esercizi › Dal testo al Morse, dove la ascolti e la batti.", {vai: "cw", etichetta: "Apri CW"}],
         ["regole", [
           "Valgono le regole della fonia: per trasmettere servono patente, autorizzazione e nominativo; il nominativo va all'inizio, alla fine e ogni dieci minuti (Allegato 26, art. 12, comma 6).",
           "In telegrafia sono ammessi il codice Morse, il codice Q e le abbreviazioni internazionali (art. 12, comma 5).",
@@ -419,7 +419,7 @@ Thank you and best regards,
           "**RPRT** è il rapporto, **DR** «caro», **R** «ricevuto», **FB** «ottimo», **ES** «e», **HW?** «come mi ricevi?».",
           "Il secondo scambio (apparato, antenna, tempo) si può saltare: un QSO con rapporto, nome e QTH è già completo."
         ]],
-        ["app", "Tutte le sigle, con il significato, sono in CODICI › Sigle.", {vai: "codici", etichetta: "Apri CODICI"}]
+        ["app", "Tutte le sigle, con il significato, sono in Codici › Sigle.", {vai: "codici", etichetta: "Apri Codici"}]
       ]},
       {t: "5. Il rapporto RST", b: [
         ["tabella", {testa: ["", "Che cosa misura", "Scala"], righe: [
@@ -468,10 +468,10 @@ Thank you and best regards,
       ]},
       {t: "Come allenarsi nell'app", b: [
         ["passi", [
-          "Tocca «in Morse» su una riga del QSO tipo: si apre DAL TESTO AL MORSE con la frase pronta.",
-          "Con ▶ SUONA la ascolti alla velocità che scegli; poi la batti sul tasto dello schermo.",
-          "Con CW › ESERCIZI › ASCOLTO alleni la ricezione, lettera dopo lettera.",
-          "Con CW › DECODIFICA, la radio accesa su un QSO vero, confronti quello che capisci con quello che legge l'app."
+          "Tocca «in Morse» su una riga del QSO tipo: si apre «Dal testo al Morse» con la frase pronta.",
+          "Con «Suona» la ascolti alla velocità che scegli; poi la batti sul tasto della radio, o in «Batti il tasto».",
+          "Con CW › Esercizi › Ascolto alleni la ricezione, lettera dopo lettera.",
+          "Con CW › Decodifica, la radio accesa su un QSO vero, confronti quello che capisci con quello che legge l'app."
         ]]
       ]}
     ],
@@ -494,7 +494,7 @@ export function fonetico(nominativo) {
   return [...String(nominativo ?? "").toUpperCase()].map(c => tavola[c] || (NUMERI.some(([n]) => n === c) ? NOMI_NUMERI[+c] : c === "/" ? "barra" : c)).join(" ");
 }
 
-// I valori dei segnaposto, dai dati di STAZIONE (con ripieghi se la stazione non è ancora compilata).
+// I valori dei segnaposto, dai dati di Stazione (con ripieghi se la stazione non è ancora compilata).
 export function valori(stazione = {}) {
   const mio = String(stazione.nominativo || "IU1XJQ").toUpperCase().trim();
   const nome = String(stazione.operatore || "").trim().split(/\s+/)[0] || "Mario";

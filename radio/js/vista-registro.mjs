@@ -1,10 +1,11 @@
-// Stazione Ottobre Rosso · mattoncino LOG DI STAZIONE: elenco, modulo (anche a voce) e posizione («Dove sei?»).
-import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.5.0";
-import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.5.0";
-import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.5.0";
-import {interpreta} from "./dettato.mjs?v=0.5.0";
-import {SINPO} from "./codici.mjs?v=0.5.0";
-import {rapportoAscolto} from "./rapporto.mjs?v=0.5.0";
+// Stazione Ottobre Rosso · mattoncino Log di stazione: elenco, modulo (anche a voce) e posizione («Dove sei?»).
+import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.5.1";
+import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.5.1";
+import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.5.1";
+import {interpreta} from "./dettato.mjs?v=0.5.1";
+import {SINPO} from "./codici.mjs?v=0.5.1";
+import {rapportoAscolto} from "./rapporto.mjs?v=0.5.1";
+import {etichetta} from "./icone.mjs?v=0.5.1";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);
@@ -12,7 +13,7 @@ function crea(tag, classe, testo) {
   if (testo != null) e.textContent = testo;
   return e;
 }
-const bottone = (testo, classe, fare) => { const b = crea("button", classe, testo); b.type = "button"; if (fare) b.addEventListener("click", fare); return b; };
+const bottone = (testo, classe, fare, ico) => { const b = crea("button", classe); b.type = "button"; etichetta(b, ico, testo); if (fare) b.addEventListener("click", fare); return b; };
 
 // Frequenze leggibili all'italiana: «430,075 MHz», «7.055,1 kHz». Un valore approssimato («~27») resta com'è.
 export function testoFreq(v, tipo) {
@@ -25,23 +26,25 @@ export function testoFreq(v, tipo) {
 }
 
 const RAPIDI_RST = ["59", "57", "55", "599", "579"];
+const maiuscola = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 const CAMPI = {
+  // Prima chi hai collegato (come nei registri fatti per scrivere in fretta): data e ora sono già scritte e vengono dopo.
   qso: [
-    {k: "data", l: "Data UTC", ph: "AAAA-MM-GG"}, {k: "ora", l: "Ora UTC", ph: "HH:MM"},
     {k: "nominativo", l: "Nominativo", maiuscolo: true}, {k: "nome", l: "Nome"},
+    {k: "data", l: "Data UTC", ph: "AAAA-MM-GG"}, {k: "ora", l: "Ora UTC", ph: "HH:MM"},
     {k: "qth", l: "QTH", tutta: true, localita: true}, {k: "locatore", l: "Locatore", maiuscolo: true, tutta: true},
     {k: "freq", l: "Frequenza MHz", decimale: true}, {k: "banda", l: "Banda"},
     {k: "modo", l: "Modo", lista: () => MODI}, {k: "pot", l: "Potenza W", decimale: true},
-    {k: "via", l: "Via: ponte oppure Simplex", tutta: true, lista: () => ["Simplex", ...valoriUsati("qso", "via")]},
-    {k: "rstInv", l: "RST inviato (come ricevi lui)", rapidi: RAPIDI_RST, tutta: true}, {k: "rstRic", l: "RST ricevuto (come ti riceve)", rapidi: RAPIDI_RST, tutta: true},
+    {k: "via", l: "Via (ponte, oppure Simplex)", tutta: true, lista: () => ["Simplex", ...valoriUsati("qso", "via")]},
+    {k: "rstInv", l: "RST inviato (come lo ricevi tu)", rapidi: RAPIDI_RST, tutta: true}, {k: "rstRic", l: "RST ricevuto (come ti riceve lui)", rapidi: RAPIDI_RST, tutta: true},
     {k: "apparato", l: "Apparato", tutta: true, lista: () => [...(st().stazione.ricetrasmettitori || []).map(breveApparato), ...valoriUsati("qso", "apparato")]},
     {k: "antenna", l: "Antenna", tutta: true, lista: () => [...(st().stazione.antenne || []).map(breveAntenna), ...valoriUsati("qso", "antenna")]},
     {k: "note", l: "Note", tutta: true, area: true},
     {k: "mioLoc", l: "Mio locatore", maiuscolo: true}, {k: "mioQth", l: "Mia posizione"}
   ],
   ascolti: [
+    {k: "stazione", l: "Stazione o nominativo", tutta: true},
     {k: "data", l: "Data UTC", ph: "AAAA-MM-GG"}, {k: "ora", l: "Ora UTC", ph: "HH:MM"},
-    {k: "stazione", l: "Stazione / nominativo", tutta: true},
     {k: "qth", l: "Paese o QTH", tutta: true, localita: true}, {k: "locatore", l: "Locatore", maiuscolo: true, tutta: true},
     {k: "freq", l: "Frequenza kHz", decimale: true}, {k: "banda", l: "Banda"},
     {k: "modo", l: "Modo", lista: () => MODI}, {k: "rilevamento", l: "Rilevamento"},
@@ -65,38 +68,38 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
   // ---------- testata del registro ----------
   const schede = crea("div", "sotto due");
   const bQso = bottone("QSO", "sottoscheda", () => { u.tipo = "qso"; disegna(); });
-  const bAsc = bottone("ASCOLTI", "sottoscheda", () => { u.tipo = "ascolti"; disegna(); });
+  const bAsc = bottone("Ascolti", "sottoscheda", () => { u.tipo = "ascolti"; disegna(); });
   schede.append(bQso, bAsc);
   const copia = crea("div", "avviso-copia"); copia.hidden = true;
   // Registro vuoto (prima apertura): come riprendere il log del Radio Lab.
   const vuoto = crea("div", "riquadro primo-avvio"); vuoto.hidden = true;
   vuoto.append(crea("p", null, "Il registro è vuoto."),
-    crea("p", "nota", "Se hai già il log in Excel (per esempio «Log_di_Stazione_Ottobre_Rosso_IU1XJQ.xlsx» sul Drive), riprendilo una volta sola: STAZIONE › Riprendi da un Excel. Arrivano i QSO, gli ascolti e i dati di stazione (apparati, antenne, casa)."),
-    bottone("RIPRENDI IL LOG DA UN EXCEL", "principale", () => vaiAStazione?.()));
+    crea("p", "nota", "Se hai già il log in Excel (per esempio «Log_di_Stazione_Ottobre_Rosso_IU1XJQ.xlsx» sul Drive), riprendilo una volta sola con il bottone qui sotto. Arrivano i QSO, gli ascolti e i dati di stazione (apparati, antenne, casa)."),
+    bottone("Riprendi il log da Excel", "principale", () => vaiAStazione?.()));
   const nuovi = crea("div", "comandi grandi");
-  const bVoce = bottone("🎤 QSO A VOCE", "principale", () => apriNuovo("qso", {}, {dettaSubito: true}));
-  const bNuovo = bottone("+ NUOVO", "", () => apriNuovo(u.tipo));
+  const bVoce = bottone("QSO a voce", "principale", () => apriNuovo("qso", {}, {dettaSubito: true}), "microfono");
+  const bNuovo = bottone("Nuovo", "", () => apriNuovo(u.tipo), "piu");
   nuovi.append(bVoce, bNuovo);
   const riga = crea("div", "riga-cerca");
-  const cerca = crea("input"); cerca.type = "search"; cerca.placeholder = "Cerca: nominativo, ponte, QTH, nota…"; cerca.autocomplete = "off";
+  const cerca = crea("input"); cerca.type = "search"; cerca.placeholder = "Cerca nel registro"; cerca.setAttribute("aria-label", "Cerca per nominativo, ponte, QTH o nota"); cerca.autocomplete = "off";
   cerca.addEventListener("input", () => { u.cerca = cerca.value; disegnaElenco(); });
   const solo = crea("label", "interruttore"); const cb = crea("input"); cb.type = "checkbox";
   cb.addEventListener("change", () => { u.solo = cb.checked; disegnaElenco(); });
-  solo.append(cb, document.createTextNode(" da completare"));
+  solo.append(cb, document.createTextNode(" Da completare"));
   riga.append(cerca, solo);
   const elenco = crea("div", "elenco-log");
-  const nota = crea("p", "nota", "Data e ora sono in UTC. Tocca una voce per vederla o correggerla. Le voci con ⚠ hanno campi da completare. Tutto resta nel telefono: la copia in Excel si fa da STAZIONE.");
+  const nota = crea("p", "nota", "Data e ora sono in UTC. Tocca una voce per vederla o correggerla. Le voci con ⚠ hanno campi da completare. Tutto resta nel telefono: la copia in Excel si fa da Stazione.");
   const vistaElenco = crea("div"); vistaElenco.append(schede, vuoto, copia, nuovi, riga, elenco, nota);
   const vistaModulo = crea("div", "modulo-log"); vistaModulo.hidden = true;
   radice.append(vistaElenco, vistaModulo);
 
   function disegna() {
     bQso.classList.toggle("attiva", u.tipo === "qso"); bAsc.classList.toggle("attiva", u.tipo === "ascolti");
-    bQso.textContent = `QSO · ${st().qso.length}`; bAsc.textContent = `ASCOLTI · ${st().ascolti.length}`;
-    bNuovo.textContent = u.tipo === "qso" ? "+ NUOVO QSO" : "+ NUOVO ASCOLTO";
+    bQso.textContent = `QSO · ${st().qso.length}`; bAsc.textContent = `Ascolti · ${st().ascolti.length}`;
+    etichetta(bNuovo, "piu", u.tipo === "qso" ? "Nuovo QSO" : "Nuovo ascolto");
     const n = st().modificheDaCopia || 0;
     copia.hidden = n < 5;
-    copia.textContent = `${n} modifiche non ancora copiate fuori dal telefono. Fai la copia da STAZIONE › Copia di sicurezza.`;
+    copia.textContent = `${n} modifiche non ancora copiate fuori dal telefono. Fai la copia da Stazione › Copia di sicurezza.`;
     vuoto.hidden = !!(st().qso.length || st().ascolti.length);
     disegnaElenco();
   }
@@ -122,7 +125,7 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
       v.qth, d ? testoDistanza(d) : ""].filter(Boolean).join(" · "));
     c.append(r1, r2, r3);
     const m = mancanti(v, tipo);
-    if (m.length) c.append(crea("div", "manca", "⚠ manca: " + m.join(", ")));
+    if (m.length) c.append(crea("div", "manca", "⚠ Manca: " + m.join(", ")));
     c.addEventListener("click", () => apriModulo(tipo, v));
     return c;
   }
@@ -143,16 +146,22 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
     history.pushState({v: "log", modulo: true, d: (history.state?.d || 0) + 1}, "");
     const titolo = crea("h2", "titoletto", m.nuovo ? (tipo === "qso" ? "Nuovo QSO" : "Nuovo ascolto") : `${tipo === "qso" ? "QSO" : "Ascolto"} n. ${voce.n}`);
     const testa = crea("div", "testa-modulo");
-    testa.append(titolo, bottone(tipo === "qso" ? "❓ Come si fa un QSO" : "❓ Come si fa un rapporto", "come-si-fa", () => apriGuida?.(tipo === "qso" ? "qso-fonia" : "rapporto-ascolto")));
+    testa.append(titolo, bottone(tipo === "qso" ? "Come si fa un QSO" : "Come si fa un rapporto", "come-si-fa", () => apriGuida?.(tipo === "qso" ? "qso-fonia" : "rapporto-ascolto"), "aiuto"));
     vistaModulo.append(testa);
-    vistaModulo.append(bloccoVoce(m));
+    // Dettare: aperto se si è scelto «QSO a voce», altrimenti una riga sola da aprire quando serve.
+    const dettato = bloccoVoce(m);
+    if (opzioni.dettaSubito) vistaModulo.append(dettato);
+    else {
+      const apriVoce = bottone(tipo === "qso" ? "Detta il QSO invece di scriverlo" : "Detta l'ascolto invece di scriverlo", "come-si-fa apri-voce", () => { apriVoce.replaceWith(dettato); }, "microfono");
+      vistaModulo.append(apriVoce);
+    }
     const griglia = crea("div", "griglia-log");
     for (const f of CAMPI[tipo]) griglia.append(campo(m, f));
     vistaModulo.append(griglia);
     const manca = crea("p", "manca"); m.manca = manca;
     vistaModulo.append(manca);
     const comandi = crea("div", "comandi grandi");
-    comandi.append(bottone("SALVA", "principale", () => salvaModulo(m)), bottone("Annulla", "", () => history.back()));
+    comandi.append(bottone("Salva", "principale", () => salvaModulo(m)), bottone("Annulla", "", () => history.back()));
     vistaModulo.append(comandi);
     if (tipo === "ascolti") vistaModulo.append(bloccoRapporto(m));
     if (!m.nuovo) {
@@ -172,12 +181,12 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
     const box = crea("div", "rapporto");
     const scelta = {tipo: "emittente", lingua: "it"};
     const pannello = crea("div", "riquadro"); pannello.hidden = true;
-    const apriB = bottone("✉ PREPARA IL RAPPORTO D'ASCOLTO", "largo", () => { pannello.hidden = !pannello.hidden; if (!pannello.hidden) { scrivi(); pannello.scrollIntoView({block: "nearest"}); } });
+    const apriB = bottone("Prepara il rapporto d'ascolto", "largo", () => { pannello.hidden = !pannello.hidden; if (!pannello.hidden) { scrivi(); pannello.scrollIntoView({block: "nearest"}); } }, "busta");
     const tipi = crea("div", "sotto due"), lingue = crea("div", "sotto due");
-    const bTipo = {emittente: bottone("A UN'EMITTENTE", "sottoscheda", () => { scelta.tipo = "emittente"; scrivi(); }),
-      radioamatore: bottone("A UN RADIOAMATORE", "sottoscheda", () => { scelta.tipo = "radioamatore"; scrivi(); })};
-    const bLingua = {it: bottone("ITALIANO", "sottoscheda", () => { scelta.lingua = "it"; scrivi(); }),
-      en: bottone("INGLESE", "sottoscheda", () => { scelta.lingua = "en"; scrivi(); })};
+    const bTipo = {emittente: bottone("A un'emittente", "sottoscheda", () => { scelta.tipo = "emittente"; scrivi(); }),
+      radioamatore: bottone("A un radioamatore", "sottoscheda", () => { scelta.tipo = "radioamatore"; scrivi(); })};
+    const bLingua = {it: bottone("Italiano", "sottoscheda", () => { scelta.lingua = "it"; scrivi(); }),
+      en: bottone("Inglese", "sottoscheda", () => { scelta.lingua = "en"; scrivi(); })};
     tipi.append(bTipo.emittente, bTipo.radioamatore); lingue.append(bLingua.it, bLingua.en);
     const oggetto = crea("input"); oggetto.autocomplete = "off";
     const testo = crea("textarea", "testo-rapporto"); testo.rows = 16; testo.spellcheck = false;
@@ -195,14 +204,14 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
       try { await navigator.clipboard.writeText(intero()); avviso("Lettera copiata: incollala nella mail.", 4000); }
       catch { testo.select(); avviso("Copia non riuscita: il testo è selezionato, tieni premuto e scegli Copia.", 6000); }
     }));
-    if (navigator.share) comandi.append(bottone("Condividi (mail…)", "", async () => {
+    if (navigator.share) comandi.append(bottone("Condividi", "", async () => {
       try { await navigator.share({title: oggetto.value, text: testo.value}); }
-      catch (e) { if (e.name !== "AbortError") avviso("Condivisione non riuscita: usa Copia.", 5000); }
-    }));
+      catch (e) { if (e.name !== "AbortError") avviso("Condivisione non riuscita: usa «Copia».", 5000); }
+    }, "condividi"));
     comandi.append(bottone("Riscrivi dai dati", "", scrivi));
     const eOggetto = crea("label", "campo-log tutta"); eOggetto.append(crea("span", null, "Oggetto"), oggetto);
     pannello.append(crea("h2", "titoletto", "Rapporto d'ascolto"), tipi, lingue, eOggetto, testo, manca, comandi,
-      crea("p", "nota", "La lettera usa i dati scritti qui sopra e quelli di STAZIONE. Controllala e completa le parti fra parentesi quadre: senza quello che hai sentito, con gli orari, la stazione non può confermare. A un radioamatore serve anche il nominativo del suo corrispondente. «Riscrivi dai dati» rifà la lettera e cancella le tue correzioni."));
+      crea("p", "nota", "La lettera usa i dati scritti qui sopra e quelli di Stazione. Controllala e completa le parti fra parentesi quadre: senza quello che hai sentito, con gli orari, la stazione non può confermare. A un radioamatore serve anche il nominativo del suo corrispondente. «Riscrivi dai dati» rifà la lettera e cancella le tue correzioni."));
     box.append(apriB, pannello);
     return box;
   }
@@ -232,7 +241,7 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
     m.manca.classList.toggle("ok", !mm.length);
     const d = distanza(v);
     if (m.distanza) m.distanza.textContent = d ? "Da te: " + testoDistanza(d) : locatoreValido(v.locatore) ? "Manca il tuo locatore (in fondo al modulo)." : "";
-    if (m.locale) m.locale.textContent = oraLocale(v.data, v.ora) ? "ora italiana " + oraLocale(v.data, v.ora) : "";
+    if (m.locale) m.locale.textContent = oraLocale(v.data, v.ora) ? "Ora italiana " + oraLocale(v.data, v.ora) : "";
   }
 
   function salvaModulo(m) {
@@ -285,8 +294,8 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
     if (f.k === "locatore") { m.distanza = crea("span", "nota-campo"); box.append(m.distanza); }
     if (f.k === "mioLoc") {
       const r = crea("div", "riga-piccola");
-      r.append(bottone("📍 Dove sono adesso", "piccolo", () => {
-        const p = st().posizione; if (!p) { avviso("Posizione non impostata: tocca 📍 in alto."); return; }
+      r.append(bottone("Dove sono adesso", "piccolo", () => {
+        const p = st().posizione; if (!p) { avviso("Posizione non impostata: tocca «Dove sei?» in alto."); return; }
         m.input.mioLoc.value = p.loc; m.input.mioQth.value = p.nome || ""; aggiornaManca(m);
       }));
       box.append(r);
@@ -342,7 +351,7 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
       const c = cifre();
       righe.forEach((r, i) => {
         r.querySelectorAll("button").forEach((b, j) => b.classList.toggle("scelto", c[i] === j + 1));
-        r.lastChild.textContent = c[i] ? SINPO.colonne[i].valori[c[i] - 1] : SINPO.colonne[i].nome;
+        r.lastChild.textContent = maiuscola(c[i] ? SINPO.colonne[i].valori[c[i] - 1] : SINPO.colonne[i].nome);
       });
     };
     el.addEventListener("input", segna);
@@ -356,8 +365,8 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
     const box = crea("div", "voce-dettato");
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const riga = crea("div", "comandi");
-    const bDetta = bottone("🎤 DETTA", "principale");
-    const stato = crea("p", "nota-campo", SR ? "Tocca 🎤 DETTA e parla: nominativo (anche con l'alfabeto fonetico), nome, QTH, rapporti, frequenza, ponte, potenza. Poi ■ FINE." : "Questo browser non ha il riconoscimento della voce: detta con il microfono della tastiera qui sotto e tocca «Compila i campi dal testo».");
+    const bDetta = bottone("Detta", "principale", null, "microfono");
+    const stato = crea("p", "nota-campo", SR ? "Tocca «Detta» e parla: nominativo (anche con l'alfabeto fonetico), nome, QTH, rapporti, frequenza, ponte, potenza. Poi tocca «Fine»." : "Questo browser non ha il riconoscimento della voce: detta con il microfono della tastiera qui sotto e tocca «Compila i campi dal testo».");
     const testo = crea("textarea", "testo-dettato"); testo.rows = 3;
     testo.placeholder = "Qui il testo dettato. Va bene anche il microfono della tastiera del telefono (funziona senza internet se hai scaricato l'italiano).";
     const provv = crea("p", "nota-campo provvisorio");
@@ -366,7 +375,7 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
     box.append(riga, stato, provv, testo);
     if (!SR) { bDetta.hidden = true; return box; }
     let rec = null, vuole = false, finale = "";
-    const ferma = () => { vuole = false; try { rec?.stop(); } catch { /* già fermo */ } bDetta.textContent = "🎤 DETTA"; bDetta.classList.add("principale"); };
+    const ferma = () => { vuole = false; try { rec?.stop(); } catch { /* già fermo */ } etichetta(bDetta, "microfono", "Detta"); bDetta.classList.add("principale"); };
     m.ferma = ferma;
     const avvia = () => {
       rec = new SR(); rec.lang = "it-IT"; rec.continuous = true; rec.interimResults = true;
@@ -383,19 +392,19 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
       rec.onerror = e => {
         const msg = {"network": "Il riconoscimento della voce del browser ha bisogno di internet. Senza rete detta con il microfono della tastiera qui sotto, poi tocca «Compila i campi dal testo».",
           "not-allowed": "Microfono non consentito per questa pagina: abilitalo dal lucchetto accanto all'indirizzo.", "service-not-allowed": "Riconoscimento della voce non disponibile su questo telefono: usa il microfono della tastiera.",
-          "audio-capture": "Microfono non disponibile: forse lo sta usando un'altra app, o il CW in ascolto (fermalo con ■ FERMA). Puoi dettare con il microfono della tastiera qui sotto.",
+          "audio-capture": "Microfono non disponibile: forse lo sta usando un'altra app, o il CW in ascolto (fermalo con «Ferma»). Puoi dettare con il microfono della tastiera qui sotto.",
           "language-not-supported": "L'italiano non è disponibile per il riconoscimento della voce del browser: usa il microfono della tastiera.",
           "no-speech": "", "aborted": ""}[e.error] ?? "Errore del riconoscimento: " + e.error;
         if (msg) { stato.textContent = msg; ferma(); }
       };
       rec.onend = () => {
         provv.textContent = "";
-        if (vuole) { try { rec.start(); } catch { ferma(); } return; } // Android si ferma dopo un silenzio: si riparte finché non tocchi FINE
+        if (vuole) { try { rec.start(); } catch { ferma(); } return; } // Android si ferma dopo un silenzio: si riparte finché non tocchi «Fine»
         if (finale) compila(m, testo.value);
       };
       try { rec.start(); } catch (e) { stato.textContent = "Riconoscimento non avviato: " + e.message; return; }
-      vuole = true; bDetta.textContent = "■ FINE"; bDetta.classList.remove("principale");
-      stato.textContent = "Parla pure. Quando hai finito tocca ■ FINE: i campi si riempiono e li controlli prima di salvare.";
+      vuole = true; etichetta(bDetta, null, "■ Fine"); bDetta.classList.remove("principale");
+      stato.textContent = "Parla pure. Quando hai finito tocca «Fine»: i campi si riempiono e li controlli prima di salvare.";
     };
     bDetta.addEventListener("click", () => {
       if (vuole) { ferma(); return; }
@@ -440,19 +449,19 @@ export function montaRegistro({radice, avviso, vaiAStazione, apriGuida}) {
 export function montaPosizione({bottonePos, pannello, avviso}) {
   const mostra = () => {
     const p = st().posizione;
-    bottonePos.textContent = p ? `📍 ${p.loc.slice(0, 6)} · ${p.nome || ""}` : "📍 Dove sei?";
+    etichetta(bottonePos, "posizione", p ? `${p.loc.slice(0, 6)} · ${p.nome || ""}` : "Dove sei?");
   };
   pannello.replaceChildren();
   const stato = crea("p", "nota-campo");
   const riga = crea("div", "comandi");
-  const bGps = bottone("📍 PRENDI DAL GPS", "principale", gps);
-  const bCasa = bottone("🏠 CASA", "", () => {
+  const bGps = bottone("Usa il GPS", "principale", gps, "posizione");
+  const bCasa = bottone("Casa", "", () => {
     const s = st().stazione, loc = (String(s.locatore || "").toUpperCase().match(/[A-R]{2}\d{2}[A-X]{2}\d{2}|[A-R]{2}\d{2}[A-X]{2}/) || [""])[0];
     if (!loc) { avviso("Nei dati di stazione manca il locatore di casa."); return; }
     imposta({loc, nome: "casa (" + String(s.qth || "").split("—")[0].trim() + ")", fonte: "casa"});
-  });
+  }, "casa");
   riga.append(bGps, bCasa);
-  const cerca = crea("input"); cerca.type = "search"; cerca.placeholder = "oppure scrivi dove sei (paese, porto)…"; cerca.autocomplete = "off";
+  const cerca = crea("input"); cerca.type = "search"; cerca.placeholder = "Oppure scrivi il paese o il porto"; cerca.autocomplete = "off";
   const proposte = crea("div", "proposte");
   const chiudi = bottone("Chiudi", "piccolo", () => { pannello.hidden = true; });
   pannello.append(crea("h2", "titoletto", "Dove sei?"), stato, riga, cerca, proposte, chiudi);
@@ -482,15 +491,15 @@ export function montaPosizione({bottonePos, pannello, avviso}) {
   }
   function gps() {
     if (!navigator.geolocation) { avviso("Questo browser non dà la posizione."); return; }
-    bGps.textContent = "… cerco il GPS"; bGps.disabled = true;
+    etichetta(bGps, null, "Cerco il GPS…"); bGps.disabled = true;
     navigator.geolocation.getCurrentPosition(async p => {
-      bGps.textContent = "📍 PRENDI DAL GPS"; bGps.disabled = false;
+      etichetta(bGps, "posizione", "Usa il GPS"); bGps.disabled = false;
       const {latitude: lat, longitude: lon, accuracy} = p.coords;
       let nome = `${lat.toFixed(4)} N, ${lon.toFixed(4)} E`;
       try { const v = piuVicina(await elencoLocalita(), {lat, lon}); if (v && v.km < 15) nome = (v.km < 1.5 ? "" : "vicino a ") + v.nome; } catch { /* elenco non disponibile: resta la posizione in gradi */ }
       imposta({lat, lon, loc: locatore(lat, lon, 8), nome, fonte: "gps", precisione: accuracy});
     }, e => {
-      bGps.textContent = "📍 PRENDI DAL GPS"; bGps.disabled = false;
+      etichetta(bGps, "posizione", "Usa il GPS"); bGps.disabled = false;
       avviso(e.code === 1 ? "Posizione non consentita: dai il permesso a Chrome (Impostazioni del telefono › App › Chrome › Autorizzazioni › Posizione), oppure scrivi il paese." : "GPS senza risposta: riprova all'aperto, oppure scrivi il paese.", 6000);
     }, {enableHighAccuracy: true, timeout: 30000, maximumAge: 60000});
   }

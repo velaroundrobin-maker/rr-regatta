@@ -1,6 +1,7 @@
-// Stazione Ottobre Rosso · mattoncino GUIDE: elenco delle guide e lettura di una guida, senza internet.
-import {GUIDE, VERIFICATE, guida as trova, valori, riempi} from "./guide.mjs?v=0.5.0";
-import {nonTrasmissibili} from "./morse.mjs?v=0.5.0";
+// Stazione Ottobre Rosso · mattoncino Guide: elenco delle guide e lettura di una guida, senza internet.
+import {GUIDE, VERIFICATE, guida as trova, valori, riempi} from "./guide.mjs?v=0.5.1";
+import {nonTrasmissibili} from "./morse.mjs?v=0.5.1";
+import {icona} from "./icone.mjs?v=0.5.1";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);
@@ -14,8 +15,8 @@ function ricco(el, testo) {
   return el;
 }
 
-// stazione(): i dati di STAZIONE; inMorse(testo): porta una riga in CW › ESERCIZI; vai(sezione): apre un mattoncino;
-// mostra(): fa vedere la vista GUIDE (la cronologia la tiene l'app).
+// stazione(): i dati di Stazione; inMorse(testo): porta una riga in CW › Esercizi; vai(sezione): apre un mattoncino;
+// mostra(): fa vedere la vista Guide (la cronologia la tiene l'app).
 export function montaGuide({radice, stazione, inMorse, vai, mostra, avviso}) {
   radice.replaceChildren();
   const elenco = crea("div", "guide-elenco"), lettura = crea("article", "guida"); lettura.hidden = true;
@@ -23,12 +24,14 @@ export function montaGuide({radice, stazione, inMorse, vai, mostra, avviso}) {
   let aperta = null;
 
   // ---------- elenco ----------
-  elenco.append(crea("p", "nota prima", "Guide brevi, da leggere anche senza internet. Gli esempi usano il tuo nominativo e i dati di STAZIONE."));
+  elenco.append(crea("p", "nota prima", "Guide brevi, da leggere anche senza internet. Gli esempi usano il tuo nominativo e i dati di Stazione."));
   for (const g of GUIDE) {
     const b = crea("button", "guida-carta"); b.type = "button"; b.dataset.guida = g.id;
     const testo = crea("span", "scritta");
     testo.append(crea("b", null, g.titolo), crea("small", null, g.breve));
-    b.append(crea("span", "ico", g.icona), testo, crea("span", "freccia", "›"));
+    const ico = crea("span", "ico"); ico.append(icona(g.icona));
+    const freccia = crea("span", "freccia"); freccia.append(icona("avanti"));
+    b.append(ico, testo, freccia);
     b.addEventListener("click", () => apri(g.id));
     elenco.append(b);
   }
@@ -152,7 +155,7 @@ export function montaGuide({radice, stazione, inMorse, vai, mostra, avviso}) {
     history.pushState({v: "guide", guida: id, d: (history.state?.d || 0) + 1}, "");
     mostraGuida(id);
   }
-  // Da un'altra schermata («Come si fa?»): apre GUIDE direttamente sulla guida; Indietro torna da dove si era.
+  // Da un'altra schermata («Come si fa?»): apre Guide direttamente sulla guida; Indietro torna da dove si era.
   function apriDaFuori(id) {
     if (!trova(id)) return;
     mostra();

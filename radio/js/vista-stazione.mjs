@@ -1,7 +1,8 @@
-// Stazione Ottobre Rosso · mattoncino STAZIONE: dati di stazione, apparati e antenne, copia di sicurezza, informazioni.
-import {st, cambiato, quandoCambia} from "./archivio.mjs?v=0.5.0";
-import {fogliExcel, daFogliExcel, unisci, adif, nomeCopia} from "./registro.mjs?v=0.5.0";
-import {scriviXlsx, leggiXlsx} from "./xlsx.mjs?v=0.5.0";
+// Stazione Ottobre Rosso · mattoncino Stazione: dati di stazione, apparati e antenne, copia di sicurezza, informazioni.
+import {st, cambiato, quandoCambia} from "./archivio.mjs?v=0.5.1";
+import {fogliExcel, daFogliExcel, unisci, adif, nomeCopia} from "./registro.mjs?v=0.5.1";
+import {scriviXlsx, leggiXlsx} from "./xlsx.mjs?v=0.5.1";
+import {etichetta} from "./icone.mjs?v=0.5.1";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);
@@ -9,7 +10,7 @@ function crea(tag, classe, testo) {
   if (testo != null) e.textContent = testo;
   return e;
 }
-const bottone = (testo, classe, fare) => { const b = crea("button", classe, testo); b.type = "button"; if (fare) b.addEventListener("click", fare); return b; };
+const bottone = (testo, classe, fare, ico) => { const b = crea("button", classe); b.type = "button"; etichetta(b, ico, testo); if (fare) b.addEventListener("click", fare); return b; };
 
 const CAMPI = [["nominativo", "Nominativo"], ["nome", "Nome stazione"], ["operatore", "Operatore"], ["qth", "QTH"], ["locatore", "Locatore di casa"], ["associazione", "Associazione"], ["aperto", "Aperto il"]];
 const LISTE = [["ricetrasmettitori", "Ricetrasmettitori"], ["ricevitori", "Ricevitori"], ["antenne", "Antenne montate"], ["antenneDaMontare", "Antenne da montare"], ["accessori", "Accessori"], ["ceduti", "Apparati ceduti"]];
@@ -23,21 +24,21 @@ export function montaStazione({radice, avviso, scarica, info}) {
   const comandi = crea("div", "comandi grandi");
   const xlsx = () => new Blob([scriviXlsx(fogliExcel(st()))], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const fatta = () => { st().ultimaCopia = new Date().toISOString(); st().modificheDaCopia = 0; cambiato(); };
-  comandi.append(bottone("⬇ SCARICA L'EXCEL", "principale", () => { scarica(nomeCopia(st(), "xlsx"), xlsx()); fatta(); }));
-  const bCondividi = bottone("Condividi (Drive, mail…)", "", async () => {
+  comandi.append(bottone("Scarica l'Excel", "principale", () => { scarica(nomeCopia(st(), "xlsx"), xlsx()); fatta(); }, "scarica"));
+  const bCondividi = bottone("Condividi", "", async () => {
     const f = new File([xlsx()], nomeCopia(st(), "xlsx"), {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
     try { await navigator.share({files: [f], title: f.name}); fatta(); }
     catch (e) { if (e.name !== "AbortError") avviso("Condivisione non riuscita: usa «Scarica l'Excel». (" + e.message + ")"); }
-  });
+  }, "condividi");
   bCondividi.hidden = !(navigator.canShare && navigator.canShare({files: [new File(["x"], "x.xlsx", {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})]}));
   comandi.append(bCondividi);
   const altri = crea("div", "comandi");
-  altri.append(bottone("⬇ ADIF (QRZ, eQSL)", "", () => {
+  altri.append(bottone("Esporta ADIF", "", () => {
     const r = adif(st());
     scarica(nomeCopia(st(), "adi"), new Blob([r.testo], {type: "text/plain"}));
     avviso(`ADIF: ${r.scritti} QSO${r.saltati ? `; ${r.saltati} senza nominativo o senza data e ora non entrano (ADIF li vuole)` : ""}.`, 6000);
   }));
-  const apri = crea("label", "bottone"); apri.textContent = "Riprendi da un Excel";
+  const apri = crea("label", "bottone"); apri.textContent = "Riprendi da Excel";
   const file = crea("input"); file.type = "file"; file.accept = ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; file.hidden = true;
   apri.append(file); altri.append(apri);
   const esitoImport = crea("div", "esito-import"); esitoImport.hidden = true;
@@ -51,10 +52,10 @@ export function montaStazione({radice, avviso, scarica, info}) {
       const conStazione = crea("label", "interruttore"); const cb = crea("input"); cb.type = "checkbox";
       // Telefono senza dati di stazione (prima volta): si prendono dal file.
       cb.checked = !!letto.stazione && !st().stazione.qth && !(st().stazione.antenne || []).length;
-      conStazione.append(cb, document.createTextNode(" prendi anche i dati di stazione del file"));
+      conStazione.append(cb, document.createTextNode(" Prendi anche i dati di stazione del file"));
       if (letto.stazione) esitoImport.append(conStazione);
       const riga = crea("div", "comandi");
-      riga.append(bottone("AGGIUNGI", "principale", () => {
+      riga.append(bottone("Aggiungi", "principale", () => {
         const e = unisci(st(), letto, {stazione: cb.checked});
         cambiato(); disegna();
         esitoImport.replaceChildren(crea("p", null, `Aggiunti ${e.qso} QSO e ${e.ascolti} ascolti; ${e.gia} c'erano già.${cb.checked ? " Dati di stazione presi dal file." : ""}`));
@@ -63,7 +64,7 @@ export function montaStazione({radice, avviso, scarica, info}) {
     } catch (e) { avviso("File non letto: " + e.message, 0); }
   });
   copia.append(crea("h2", "titoletto", "Copia di sicurezza"), statoCopia, comandi, altri, esitoImport,
-    crea("p", "nota", "Il registro vive nel telefono, anche senza internet. Ogni tanto fai la copia: un file Excel con gli stessi fogli del log del Radio Lab (Stazione, Log QSO, Log Ascolti) da mettere sul Drive e su E:. «Riprendi da un Excel» rimette nel telefono le voci di una copia (per esempio su un telefono nuovo) senza doppioni."));
+    crea("p", "nota", "Il registro vive nel telefono, anche senza internet. Ogni tanto fai la copia: un file Excel con gli stessi fogli del log del Radio Lab (Stazione, Log QSO, Log Ascolti) da mettere sul Drive e su E:. «Condividi» lo manda al Drive o per mail. «Esporta ADIF» fa il file per QRZ, eQSL e LoTW. «Riprendi da Excel» rimette nel telefono le voci di una copia (per esempio su un telefono nuovo) senza doppioni."));
 
   // ---------- dati di stazione ----------
   const dati = crea("section", "riquadro");
@@ -79,7 +80,7 @@ export function montaStazione({radice, avviso, scarica, info}) {
     const el = crea("textarea"); el.rows = 3;
     box.append(crea("span", null, l + " (uno per riga)"), el); input[k] = el; griglia.append(box);
   }
-  const salva = bottone("SALVA I DATI DI STAZIONE", "principale largo", () => {
+  const salva = bottone("Salva i dati di stazione", "principale largo", () => {
     const s = st().stazione;
     for (const [k] of CAMPI) s[k] = input[k].value.trim();
     for (const [k] of LISTE) s[k] = input[k].value.split("\n").map(x => x.trim()).filter(Boolean);

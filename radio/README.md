@@ -5,6 +5,24 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.5.1 (23/12/2026) — revisione di forma: scritte, icone, moduli
+
+Nessuna funzione nuova: tutta l'app riletta schermata per schermata, guardando come fanno i migliori.
+
+**Scritte e icone (regola per tutto quello che si aggiunge d'ora in poi).**
+- Maiuscola solo all'inizio (titoli, mattoncini, schede, bottoni, etichette, caselle): «Log di stazione», «Dal testo al Morse», «Prepara il rapporto d'ascolto». Tutto maiuscolo soltanto le sigle della radio (QSO, CW, RST, SINPO, UTC, ADIF, GPS), i nominativi e il testo in Morse. È la regola di Android/Material 3 e delle linee guida GOV.UK: le frasi tutte maiuscole si leggono peggio.
+- I bottoni si chiamano con quello che fanno, in poche parole («Scarica l'Excel», «Esporta ADIF», «Riprendi da Excel», «Usa il GPS», «Nel log»). Nei testi di aiuto e nelle guide i nomi dei bottoni stanno fra «» scritti come nell'app, i percorsi con › (CW › Esercizi › Dal testo al Morse).
+- Un solo disegno di icone a tratto (`js/icone.mjs`, SVG, stesso spessore, colore del testo) al posto delle faccine del sistema, che cambiano da telefono a telefono. Restano solo i simboli dei comandi (▶ ■ ● ◀ ⌫ ↻ ⚠).
+- `test/stile.test.mjs` fa rispettare la regola: nessuna scritta tutta maiuscola fuori dalle sigle, ogni bottone/titolo/etichetta comincia con la maiuscola, le guide citano i bottoni col nome vero, le icone esistono.
+
+**Più semplice da usare.**
+- Testata: nella prima pagina «IU1XJQ · Round Robin Labs™ · versione»; nelle altre il titolo della pagina e sotto «Stazione Ottobre Rosso · IU1XJQ» su una riga sola.
+- Moduli del log: prima il nominativo (come nei log migliori, Ham2K PoLo e HAMRS), poi nome, data e ora. Il riquadro della dettatura si apre solo con «QSO a voce»; con «Nuovo QSO» resta un bottone piccolo, «Detta il QSO invece di scriverlo».
+- Etichette che spiegano da sole: «RST inviato (come lo ricevi tu)», «RST ricevuto (come ti riceve lui)», «Via (ponte, oppure Simplex)», «⚠ Manca: …», «Ora italiana …».
+- Bottoni della stessa riga alti uguali, nessuna scritta che va a capo a metà (anche a 320 px), nessuno scorrimento orizzontale.
+
+**Prove.** 74 prove automatiche (4 nuove sullo stile); in Chrome a 360, 384 e 800 px tutto il giro (registro, dettato, GPS, SINPO, Excel/ADIF, CW, guide, lettera del rapporto) senza errori; ogni schermata fotografata e riguardata.
+
 ## Versione 0.5.0 (23/12/2026) — mattoncino GUIDE
 
 - Richiesta del Presidente (23/12): guide dentro l'app, «di modo che uno se non sa può informarsi», scritte solo dopo avere cercato il materiale nel nostro archivio e sulle fonti ufficiali.

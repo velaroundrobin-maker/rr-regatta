@@ -87,7 +87,7 @@ test("rapporto d'ascolto: la lettera a un'emittente, in italiano e in inglese", 
 
 test("rapporto d'ascolto: quello che manca resta fra quadre ed è elencato", () => {
   const r = rapportoAscolto({data: "2026-12-21", stazione: "DDK2"}, {nominativo: "IU1XJQ"});
-  assert.deepEqual(r.mancano, ["ora UTC", "frequenza", "modo", "ricevitore", "antenna", "luogo d'ascolto", "il tuo nome (STAZIONE › Operatore)", "ora di fine", "SINPO", "che cosa hai ascoltato (Note)"]);
+  assert.deepEqual(r.mancano, ["ora UTC", "frequenza", "modo", "ricevitore", "antenna", "luogo d'ascolto", "il tuo nome (Stazione › Operatore)", "ora di fine", "SINPO", "che cosa hai ascoltato (Note)"]);
   for (const pezzo of ["dalle [ora di inizio] alle [ora di fine] UTC", "Frequenza: [kHz] kHz", "SINPO: [cinque cifre]", "[ora - titolo del programma", "[nome e cognome] - IU1XJQ"]) assert.ok(r.testo.includes(pezzo), pezzo + "\n" + r.testo);
   assert.ok(!r.testo.includes("undefined") && !r.testo.includes("null"));
 });

@@ -94,6 +94,7 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .esito .mancante{color:var(--rosso);text-decoration:underline}
 .esito small{display:block;font:700 14px/1.4 system-ui,sans-serif;color:var(--grigio)}
 .risposta{width:100%;margin-top:8px;font-size:22px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
+.risposta::placeholder{text-transform:none;letter-spacing:0;font-size:16px;font-weight:600}
 .riga-titolo{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .riga-titolo .titoletto{margin:14px 0 6px}
 .piccolo{min-height:36px;padding:4px 10px;font-size:13px}
@@ -149,7 +150,8 @@ textarea{width:100%;font-size:18px;font-weight:700;letter-spacing:.5px;resize:ve
 .indietro{min-width:46px;min-height:42px;font-size:28px;line-height:1;padding:0 8px;border-color:var(--rosso)}
 .cima{position:sticky;top:0;z-index:5}
 .barra-stato{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#000;border-bottom:1px solid var(--linea)}
-.posizione{flex:1;justify-content:flex-start;min-height:38px;font-size:14px;font-weight:700;padding:4px 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;text-align:left}
+.posizione{flex:1;min-width:0;justify-content:flex-start;min-height:38px;font-size:14px;font-weight:700;padding:4px 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;text-align:left}
+.posizione .icona{width:16px;height:16px;vertical-align:-3px;margin-right:6px;color:var(--rosso)}
 .orologio{font:800 17px/1 ui-monospace,monospace;color:var(--bianco);white-space:nowrap}
 .pannello{margin:8px 10px 0;padding:10px;border:2px solid var(--rosso);border-radius:12px;background:var(--pannello)}
 .pannello input[type=search]{width:100%;margin-top:8px;font-size:17px}
@@ -261,3 +263,28 @@ main>.come-si-fa{margin:0 0 8px}
 .testa-modulo .titoletto{margin:0}
 .testo-rapporto{font:500 14px/1.45 ui-monospace,monospace;letter-spacing:0;margin-top:8px}
 .rapporto .riquadro{margin-top:8px}
+
+/* ---------- 0.5.1: un solo stile per scritte e icone ---------- */
+/* Scritte: iniziale maiuscola e resto minuscolo ovunque (titoli, mattoncini, schede, bottoni, etichette).
+   Tutto maiuscolo solo le sigle della radio, i nominativi e il Morse. */
+button,.bottone{text-align:center}
+.icona{width:1.25em;height:1.25em;flex:0 0 auto}
+.titolo{min-width:0}
+.titolo small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mattoncino .ico{display:flex;color:var(--rosso)}
+.mattoncino .ico .icona{width:32px;height:32px}
+.mattoncino b{font-size:21px;line-height:1.15}
+.guida-carta .ico{display:flex;justify-content:center;flex:0 0 40px;min-width:40px}
+.guida-carta .ico .icona{width:30px;height:30px}
+.guida-carta .freccia{display:flex;color:var(--grigio)}
+.guida-carta .freccia .icona{width:22px;height:22px}
+.sottoscheda{font-size:15px}
+.come-si-fa .icona{width:16px;height:16px;color:var(--rosso)}
+.apri-voce{margin:2px 0 4px}
+.comandi.grandi button .icona{width:22px;height:22px}
+.riga-cerca .interruttore{white-space:nowrap;font-size:14px}
+.tasto{letter-spacing:1px}
+.riquadro .comandi,.pannello .comandi{align-items:stretch}
+.riquadro .comandi:not(.grandi)>button,.riquadro .comandi:not(.grandi)>.bottone{font-size:15px}
+#tx-indietro{flex:0 0 58px}
+#cw-log{white-space:nowrap;padding-left:10px;padding-right:10px}
