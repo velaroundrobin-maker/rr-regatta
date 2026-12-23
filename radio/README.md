@@ -8,7 +8,7 @@ Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 ## Versione 0.3.0 (23/12/2026) — Stazione Ottobre Rosso, scheda CODICI
 
 - L'app diventa l'app della Stazione Ottobre Rosso (IU1XJQ), su decisione del Presidente: nome nella testata, nel titolo e nell'app installata. L'indirizzo resta lo stesso.
-- Nuova scheda CODICI, senza internet: codice Q più usato fra radioamatori (32 voci, domanda e risposta), sigle e abbreviazioni di un QSO (64 voci), prosegni (10), RST e SINPO con il significato di ogni cifra e il rapporto composto toccando le cifre, alfabeto fonetico internazionale e italiano con il Morse.
+- Nuova scheda CODICI, senza internet: codice Q più usato fra radioamatori (32 voci, domanda e risposta), sigle e abbreviazioni di un QSO (65 voci), prosegni (10), RST e SINPO con il significato di ogni cifra e il rapporto composto toccando le cifre, alfabeto fonetico internazionale e italiano con il Morse.
 - Ricerca per sigla o per parola italiana («frequenza» → QSY, QRG…; «ripeti» → QSM, AGN…; «simpo» → SINPO). Preferiti in cima. «in Morse» aggiunge la sigla al messaggio di TRASMETTI.
 - Prosegni nuovi in trasmissione e in ricezione: <BK>, <KA>, <SN>.
 
