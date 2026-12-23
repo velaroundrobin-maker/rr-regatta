@@ -1,6 +1,6 @@
 // Stazione Ottobre Rosso · registro di stazione: QSO e ascolti, salvati nel telefono.
 // Le colonne sono quelle del file «Log di Stazione Ottobre Rosso IU1XJQ» del Radio Lab; in fondo se ne aggiungono alcune.
-import {centro, fraLocatori, locatoreValido, normaLocatore} from "./locatore.mjs?v=0.4.0";
+import {centro, fraLocatori, locatoreValido, normaLocatore} from "./locatore.mjs?v=0.4.1";
 
 export const CHIAVE = "ottobre-rosso-registro";
 

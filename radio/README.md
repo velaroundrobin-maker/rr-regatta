@@ -5,6 +5,10 @@ Il telefono ascolta l'audio della radio (microfono appoggiato all'altoparlante o
 
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/radio/
 
+## Versione 0.4.1 (23/12/2026)
+
+- Testi del dettato: i suggerimenti nominano il bottone come appare («Compila i campi dal testo»).
+
 ## Versione 0.4.0 (23/12/2026) — mattoncini e registro di stazione
 
 - Decisioni del Presidente (23/12): un'unica app per la Stazione Ottobre Rosso, che fa anche da registro di stazione (sostituisce l'app «Registro di stazione» 1.0.0 del Radio Lab). Si apre sempre sui mattoncini: per ora LOG DI STAZIONE, CW (decodifica ed esercizi), CODICI, STAZIONE. RTTY, NAVTEX, meteofax e ponti restano fuori finché non si decide.

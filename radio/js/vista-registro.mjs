@@ -1,9 +1,9 @@
 // Stazione Ottobre Rosso · mattoncino LOG DI STAZIONE: elenco, modulo (anche a voce) e posizione («Dove sei?»).
-import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.4.0";
-import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.4.0";
-import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.4.0";
-import {interpreta} from "./dettato.mjs?v=0.4.0";
-import {SINPO} from "./codici.mjs?v=0.4.0";
+import {st, cambiato, quandoCambia, elencoLocalita} from "./archivio.mjs?v=0.4.1";
+import {MODI, banda, bandaKHz, modoTipico, dataUtc, oraUtc, dataItaliana, oraLocale, mancanti, distanza, registra, elimina, ordinati, filtra, numero, breveAntenna, breveApparato} from "./registro.mjs?v=0.4.1";
+import {locatore, locatoreValido, normaLocatore, cercaLocalita, piuVicina, testoDistanza} from "./locatore.mjs?v=0.4.1";
+import {interpreta} from "./dettato.mjs?v=0.4.1";
+import {SINPO} from "./codici.mjs?v=0.4.1";
 
 function crea(tag, classe, testo) {
   const e = document.createElement(tag);
@@ -313,7 +313,7 @@ export function montaRegistro({radice, avviso, vaiAStazione}) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const riga = crea("div", "comandi");
     const bDetta = bottone("🎤 DETTA", "principale");
-    const stato = crea("p", "nota-campo", SR ? "Tocca 🎤 DETTA e parla: nominativo (anche con l'alfabeto fonetico), nome, QTH, rapporti, frequenza, ponte, potenza. Poi ■ FINE." : "Questo browser non ha il riconoscimento della voce: detta con il microfono della tastiera qui sotto e tocca «Compila».");
+    const stato = crea("p", "nota-campo", SR ? "Tocca 🎤 DETTA e parla: nominativo (anche con l'alfabeto fonetico), nome, QTH, rapporti, frequenza, ponte, potenza. Poi ■ FINE." : "Questo browser non ha il riconoscimento della voce: detta con il microfono della tastiera qui sotto e tocca «Compila i campi dal testo».");
     const testo = crea("textarea", "testo-dettato"); testo.rows = 3;
     testo.placeholder = "Qui il testo dettato. Va bene anche il microfono della tastiera del telefono (funziona senza internet se hai scaricato l'italiano).";
     const provv = crea("p", "nota-campo provvisorio");
@@ -337,7 +337,7 @@ export function montaRegistro({radice, avviso, vaiAStazione}) {
         provv.textContent = provvisorio;
       };
       rec.onerror = e => {
-        const msg = {"network": "Il riconoscimento della voce del browser ha bisogno di internet. Senza rete detta con il microfono della tastiera qui sotto, poi tocca «Compila».",
+        const msg = {"network": "Il riconoscimento della voce del browser ha bisogno di internet. Senza rete detta con il microfono della tastiera qui sotto, poi tocca «Compila i campi dal testo».",
           "not-allowed": "Microfono non consentito per questa pagina: abilitalo dal lucchetto accanto all'indirizzo.", "service-not-allowed": "Riconoscimento della voce non disponibile su questo telefono: usa il microfono della tastiera.",
           "audio-capture": "Microfono non disponibile: forse lo sta usando un'altra app, o il CW in ascolto (fermalo con ■ FERMA). Puoi dettare con il microfono della tastiera qui sotto.",
           "language-not-supported": "L'italiano non è disponibile per il riconoscimento della voce del browser: usa il microfono della tastiera.",
