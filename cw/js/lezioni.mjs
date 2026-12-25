@@ -3,6 +3,10 @@
 export const FONTI = [
   ["Codice Morse internazionale: segni, durate e pause", "ITU-R, raccomandazione M.1677-1", "https://www.itu.int/rec/R-REC-M.1677/"],
   ["Ordine dei caratteri, velocità, durata delle lezioni", "CWops, CW Academy, Beginner Curriculum", "https://cwops.org/wp-content/uploads/2025/02/Beginner-curriculum.htm"],
+  ["Ricezione a gruppi di cinque, scritti e incolonnati", "ARI, Corso di Radiotelegrafia", "https://www.ari.it/cw/4531-corso-di-radiotelegrafia.html"],
+  ["Gruppi di cinque fin dall'inizio", "ARI Ancona, Educational CW Resources", "https://www.ariancona.it/static/Educational-CW-Resources-Book.pdf"],
+  ["Gruppi di cinque con carta e penna", "C. Consoli IK0YGJ, Lo Zen e l'Arte della Radiotelegrafia", "https://www.qsl.net/ik0ygj/enu/ZART_ita_v20100826.pdf"],
+  ["Scrivere in stampatello, una lettera dopo ogni suono", "Esercito degli Stati Uniti, istruzioni per imparare il Morse", "https://www.govinfo.gov/content/pkg/GOVPUB-W-824b48e17943859ed2af2b45952379df/html/GOVPUB-W-824b48e17943859ed2af2b45952379df.htm"],
   ["Imparare a orecchio, senza tabelle", "ARRL, Learning Morse Effectively (N7RR)", "https://www.arrl.org/files/file/Morse/Learning%20Morse%20Effectively-Prior-N7RR.pdf"],
   ["Il primo messaggio di Morse, 24 maggio 1844", "Library of Congress", "https://www.loc.gov/item/today-in-history/may-24/"],
   ["Vail e la frequenza delle lettere", "History of Information", "https://www.historyofinformation.com/detail.php?id=471"],
@@ -34,7 +38,7 @@ export const LEZIONI = [
    storia: ["Tecnica", "Che cos'è il CW", [
      "CW sta per continuous wave, onda continua. La radio emette un tono puro e l'operatore lo accende e lo spegne con il tasto: è tutto qui. L'informazione sta soltanto nel ritmo.",
      "I segni sono due. Il punto dura un tempo; la linea ne dura tre. Fra un segno e l'altro della stessa lettera passa un tempo, fra due lettere ne passano tre, fra due parole sette.",
-     "Non contare punti e linee e non cercare una tabella: ogni lettera è un piccolo suono intero, come una sillaba. Per questo le lettere arrivano subito veloci, con pause lunghe per pensarci."]],
+     "Punti e linee li vedrai accanto a ogni lettera, per sapere come è fatta. Ma quando ascolti non contarli: ogni lettera è un piccolo suono intero, come una sillaba. Per questo le lettere arrivano subito veloci, con pause lunghe per pensarci."]],
    chicca: ["La boa che dice A", "La boa di acque sicure, a strisce verticali rosse e bianche, di notte può mostrare una luce bianca «Mo(A)»: un lampo breve e uno lungo. È la lettera A in Morse, e la stai imparando adesso."],
    termini: ["ANT"], parole: ["ENTE", "TANTE", "TENTA", "NATANTE", "ANTENNA", "ANTENNE"], frasi: [["TANTE ANTENNE", "tante antenne"], ["ANT", "antenna"]]},
   {titolo: "Le prime cifre", nuovi: ["S", "I", "O", "1", "4"],

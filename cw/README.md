@@ -3,6 +3,14 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.2.0 (25/12/2026)
+Richieste del Presidente: punti e linee accanto alle lettere; serie di cinque scritte col dito in stampatello, con la correzione; esercizi impostati come nei corsi e nelle dispense in rete.
+
+- **Punti e linee** in Suoni nuovi, nelle spiegazioni, nelle correzioni e nella scheda Alfabeto. Durante l'ascolto non si vedono: compaiono con la correzione.
+- **Scrivi**: serie di cinque, una lettera alla volta. **Dettato**: gruppi di cinque trasmessi di seguito (ARI, ARI Ancona, IK0YGJ). **Batti**: ogni carattere nuovo cinque volte (CW Academy).
+- `js/scrittura.mjs`: lettore di stampatello nel telefono, senza internet e senza dipendenze (direzioni dei tratti su griglia 8 × 8, modelli deformati). O/0, I/1, S/5, Z/2 valgono come la stessa forma. Prima della correzione l'app mostra che cosa ha letto e si può correggere.
+- Chi preferisce può tornare alla tastiera.
+
 ## Versione 0.1.0 (25/12/2026)
 Richiesta del Presidente: un corso vero, con spiegazioni, esercitazioni guidate e libere, simulazioni di QSO, codice Q; velocità e tono sempre modificabili; storia, tecnica e chicche in ogni lezione.
 

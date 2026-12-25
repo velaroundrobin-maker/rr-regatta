@@ -59,3 +59,31 @@
 .guida-carta .ico{flex-basis:52px;min-width:52px}
 .guida-carta .ico b{font-size:20px}
 .numeri div{line-height:1.25}
+/* 0.2: punti e linee, scrittura col dito */
+.segni{display:inline-flex;gap:3px;align-items:center;justify-content:center;min-height:8px}
+.segni i{display:block;height:7px;border-radius:4px;background:var(--rosso)}
+.segni .p{width:7px}.segni .l{width:19px}
+.riga-segni{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0;color:var(--bianco)}
+.lettera-segni{display:inline-flex;flex-direction:column;align-items:center;gap:4px}
+.lettera-segni b{font-size:20px;line-height:1}
+.riga-segni .vuoto{width:8px}
+.suoni .riga-segni{margin:0;justify-content:center}.suoni .lettera-segni b{font-size:34px}
+.alfabeto{grid-template-columns:repeat(4,1fr)}.alfabeto button{min-height:74px;padding:4px 2px}.alfabeto .lettera-segni b{font-size:26px}
+.alfabeto .segni{gap:2px}.alfabeto .segni i{height:6px}.alfabeto .segni .p{width:6px}.alfabeto .segni .l{width:14px}
+.sotto.quattro{grid-template-columns:repeat(2,1fr)}
+.lavagna{display:block;width:100%;height:min(240px,36vh);background:#000 linear-gradient(var(--linea),var(--linea)) 0 82%/100% 1px no-repeat;border:3px solid var(--rosso);border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none;margin-top:8px}
+.caselle{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.casella{flex-direction:column;gap:0;padding:3px;min-height:0;background:#000;opacity:1!important;color:var(--bianco)}
+.casella canvas{width:100%;aspect-ratio:1}
+.casella small{font-size:17px;font-weight:900;min-height:23px}
+.casella.ora{border-color:var(--rosso)}.casella.incerta{border-color:#ffd400}
+.riga-segni.cinque{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--pannello);border-radius:12px;padding:10px 3px}
+.cinque .lettera-segni b{font-size:26px}.cinque .errata b{color:#ff6b6b;text-decoration:underline}
+.colonne{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin-top:10px;font:700 15px ui-monospace,monospace;color:var(--grigio)}
+.colonne .bene{color:var(--verde)}
+.tastiera .forse{border-color:#ffd400}
+.foglio .tastiera button{min-height:44px;font-size:18px}
+.foglio{max-height:92vh;overflow:auto}
+.nota .riga-segni{display:inline-flex;vertical-align:middle;margin:0 6px}
+.alfabeto button{min-width:0;overflow:hidden}
+@media (max-width:350px){.alfabeto .segni .p{width:4px}.alfabeto .segni .l{width:10px}}

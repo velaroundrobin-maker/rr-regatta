@@ -1,7 +1,7 @@
 // Corso CW: tutto salvato nel telefono, funziona senza internet. I motori del Morse sono quelli della Stazione (../radio/js).
-const CACHE = "rr-corso-cw-0.1.0";
-const FILE = ["./", "./index.html", "./base.css?v=0.1.0", "./corso.css?v=0.1.0", "./manifest.webmanifest", "./round-robin-logo.png", "./js/app.mjs?v=0.1.0",
-  "./js/termini.mjs", "./js/lezioni.mjs", "./js/testo.mjs", "./js/qso.mjs", "./js/ripasso.mjs", "./js/mano.mjs",
+const CACHE = "rr-corso-cw-0.2.0";
+const FILE = ["./", "./index.html", "./base.css?v=0.2.0", "./corso.css?v=0.2.0", "./manifest.webmanifest", "./round-robin-logo.png", "./js/app.mjs?v=0.2.0",
+  "./js/termini.mjs", "./js/lezioni.mjs", "./js/testo.mjs", "./js/qso.mjs", "./js/ripasso.mjs", "./js/mano.mjs", "./js/scrittura.mjs",
   "../radio/js/morse.mjs", "../radio/js/dsp.mjs", "../radio/js/suono.mjs", "../radio/js/esercizio.mjs", "../radio/js/icone.mjs"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE.map(f => new Request(f, {cache: "reload"})))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("rr-corso-cw-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
