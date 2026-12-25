@@ -1,0 +1,61 @@
+/* Corso CW · quello che si aggiunge allo stile comune di base.css */
+#vista{padding-bottom:40px}
+[hidden]{display:none!important}
+.barra-stato .posizione{max-width:none;flex:1}
+.grande-testo{font-size:17px;line-height:1.5}
+.grande-testo p{margin:0 0 12px}
+.passi-lezione{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px;scrollbar-width:thin}
+.passi-lezione button{flex:0 0 auto;min-height:40px;font-size:14px;padding:4px 11px}
+.passi-lezione .attiva{border-color:var(--rosso);background:#000}
+.passi-lezione .fatto::after{content:"✓";color:var(--verde);margin-left:2px}
+.lezione-riga .ico{font-size:22px}
+.lezione-riga.fatta .ico{color:var(--verde)}
+.lezione-riga.prossima{border-color:var(--rosso)}
+.suoni{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.suoni button{min-height:84px;font-size:34px;font-weight:900}
+.suoni button.suona,.scelte button.suona{border-color:var(--rosso)}
+.tastiera{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.tastiera button{min-height:52px;font-size:20px;padding:2px}
+.giusta{background:#0d3a18!important;border-color:var(--verde)!important}
+.sbagliata{background:#4a0000!important;border-color:var(--rosso)!important}
+.scelte{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.scelte button{text-align:left;justify-content:flex-start;min-height:54px;font-weight:700}
+.conta{color:var(--grigio);font-size:14px;margin:6px 0;font-variant-numeric:tabular-nums}
+.scheda-sigla{background:var(--pannello);border:2px solid var(--linea);border-radius:14px;padding:14px;margin-bottom:10px}
+.scheda-sigla h2{margin:0;font-size:36px;letter-spacing:1px}
+.scheda-sigla dl,.foglio dl{margin:8px 0 0}
+.scheda-sigla dt,.foglio dt{font-size:13px;font-weight:700;color:var(--grigio);margin-top:10px}
+.scheda-sigla dd,.foglio dd{margin:1px 0 0;font-size:17px;line-height:1.4}
+.foglio{width:min(560px,100%);max-width:100%;margin:auto auto 0;background:var(--pannello);color:var(--bianco);border:2px solid var(--rosso);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.foglio::backdrop{background:#000b}
+.foglio h2{margin:0;font-size:34px}
+.cw-testo{font:700 19px/1.9 ui-monospace,"Roboto Mono",monospace;overflow-wrap:anywhere}
+.cw-testo .sig{display:inline;min-height:0;font:inherit;background:none;border:0;border-bottom:2px solid var(--rosso);border-radius:0;padding:0 1px}
+.storia-scatola{border-left:4px solid var(--rosso);padding-left:12px;margin:0 0 14px}
+.chicca{background:var(--pannello);border:1px solid var(--linea);border-radius:14px;padding:12px 14px;margin:14px 0}
+.chicca h3{margin:0 0 5px;font-size:18px}
+.chicca p{margin:0;line-height:1.5}
+.genere{font-size:13px;font-weight:700;color:var(--grigio);margin:0}
+.pannello .cursore{flex-basis:100%;flex-wrap:wrap;margin:4px 0}
+.pannello .cursore span{flex:1 0 100%;font-size:14px;color:var(--grigio)}
+.pannello .cursore b{min-width:74px}
+.battuto{min-height:58px;background:#000;border:1px solid var(--linea);border-radius:10px;padding:8px 10px;font:700 20px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;margin-top:8px}
+.dialogo .battuta{max-width:100%;width:94%}
+.barretta{height:8px;background:#2a2a2a;border-radius:4px;overflow:hidden}
+.barretta i{display:block;height:100%;background:var(--verde)}
+.lettere-stato{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lettere-stato div{background:var(--pannello);border-radius:10px;padding:7px 4px 8px;text-align:center;font-weight:800;font-size:18px}
+.lettere-stato small{display:block;color:var(--grigio);font-size:12px;margin-bottom:5px}
+.numeri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.numeri div{background:var(--pannello);border-radius:12px;padding:10px 6px;text-align:center}
+.numeri b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.numeri small{color:var(--grigio);font-size:13px}
+.fonti-corso li{margin-bottom:9px}
+.fonti-corso a{color:var(--bianco)}
+.campi label input{text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.cw-testo{margin:2px 0 8px}
+.grande-testo>p:first-child,p.grande-testo{margin-top:4px}
+.guida-carta .ico{flex-basis:52px;min-width:52px}
+.guida-carta .ico b{font-size:20px}
+.numeri div{line-height:1.25}

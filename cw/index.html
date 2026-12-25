@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Corso CW · Round Robin</title>
+<link rel="icon" href="./round-robin-logo.png" type="image/png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./base.css?v=0.1.0">
+<link rel="stylesheet" href="./corso.css?v=0.1.0">
+</head>
+<body>
+<div class="cima">
+<header class="testata">
+  <button type="button" id="indietro" class="indietro" aria-label="Torna indietro" hidden>‹</button>
+  <img src="./round-robin-logo.png" alt="" class="logo">
+  <div class="titolo"><strong id="titolo">Corso CW</strong><small id="sottotitolo"></small></div>
+</header>
+<div class="barra-stato"><button type="button" id="apri-suono" class="posizione" aria-expanded="false"></button></div>
+</div>
+<section id="suono" class="pannello" hidden></section>
+<div id="avviso" class="avviso" role="status" hidden></div>
+<main id="vista" class="vista"></main>
+<dialog id="foglio" class="foglio" aria-label="Spiegazione"></dialog>
+<script type="module" src="./js/app.mjs?v=0.1.0"></script>
+</body>
+</html>
