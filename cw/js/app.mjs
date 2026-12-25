@@ -10,7 +10,7 @@ import {segna, daRipassare, sapute, scelte, voce} from "./ripasso.mjs";
 import {giudica} from "./mano.mjs";
 import {leggi, stessaForma, LEGGIBILI} from "./scrittura.mjs";
 
-const VERSIONE = "0.2.0", CHIAVE = "rr-corso-cw";
+const VERSIONE = "0.2.1", CHIAVE = "rr-corso-cw";
 const $ = id => document.getElementById(id);
 const el = (tag, cl, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; e.append(...figli.filter(f => f != null && f !== false)); return e; };
 const metti = (dove, ...figli) => dove.append(...figli.filter(f => f != null && f !== false));

@@ -3,7 +3,7 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
-## Versione 0.2.0 (25/12/2026)
+## Versione 0.2.0 e 0.2.1 (25/12/2026)
 Richieste del Presidente: punti e linee accanto alle lettere; serie di cinque scritte col dito in stampatello, con la correzione; esercizi impostati come nei corsi e nelle dispense in rete.
 
 - **Punti e linee** in Suoni nuovi, nelle spiegazioni, nelle correzioni e nella scheda Alfabeto. Durante l'ascolto non si vedono: compaiono con la correzione.

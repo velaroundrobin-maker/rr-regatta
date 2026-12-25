@@ -87,3 +87,7 @@
 .nota .riga-segni{display:inline-flex;vertical-align:middle;margin:0 6px}
 .alfabeto button{min-width:0;overflow:hidden}
 @media (max-width:350px){.alfabeto .segni .p{width:4px}.alfabeto .segni .l{width:10px}}
+/* 0.2.1: i segni lunghi (0, J, BK) stanno nel bottone */
+.suoni button{min-width:0;padding-left:4px;padding-right:4px}
+.suoni:not(.alfabeto) .segni{gap:2px}.suoni:not(.alfabeto) .segni .p{width:6px}.suoni:not(.alfabeto) .segni .l{width:14px}
+@media (max-width:350px){.suoni:not(.alfabeto) .segni .l{width:11px}}
