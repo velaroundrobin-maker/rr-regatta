@@ -1,5 +1,6 @@
 // Corso CW · giudizio sulla mano: confronta le durate battute con quelle giuste (linea 3, lettera 3, parola 7).
-import {inMorse} from "../../radio/js/morse.mjs";
+import {inMorse, decodificaCodice} from "../../radio/js/morse.mjs";
+import {canone, attaccato} from "./testo.mjs";
 const med = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
 const scarto = a => { const m = med(a); return a.length && m ? med(a.map(x => Math.abs(x - m))) / m : 0; };
 // segni: durate dei toni in ms; pause: durate fra un tono e il successivo (una in meno). Null se i segni non sono quelli del testo.
@@ -22,4 +23,26 @@ export function giudica(testo, segni, pause) {
   if (r.regolare > 0.25) r.consigli.push("Le durate cambiano molto: vai più piano e cerca lo stesso ritmo.");
   if (!r.consigli.length) r.consigli.push("Bel ritmo: durate e pause sono giuste.");
   return r;
+}
+
+const VELOCITA = Array.from({length: 15}, (_, i) => 1200 / (4 * 1.15 ** i)), STACCHI = [2, 1.6, 2.6];
+// Legge i tempi battuti sapendo che cosa si doveva battere. Da sole, una E lenta e una T veloce durano uguale: si prova
+// ogni velocità da 4 a 28 parole al minuto e si tiene la lettura che va più avanti d'accordo con il testo.
+// Chi sbaglia resta sbagliato: nessuna velocità trasforma una N in una A.
+// segni: durate dei toni; pause: durata del silenzio dopo ogni tono. → {testo, resto}: resto è la lettera non ancora finita.
+export function leggiBattuto(atteso, segni, pause) {
+  const meta = canone(atteso), attese = attaccato(meta), spazioDopo = new Set(); let n = 0; for (const c of meta) if (c === " ") spazioDopo.add(n); else n++;
+  let meglio = {testo: "", resto: "", voto: -1e9};
+  for (const u of VELOCITA) for (const g of STACCHI) {
+    let testo = "", resto = "", lette = "", uguali = true;
+    for (let i = 0; i < segni.length; i++) {
+      resto += segni[i] >= 2 * u ? "-" : "."; if (!(pause[i] >= g * u)) continue;
+      const c = decodificaCodice(resto) ?? "#"; resto = ""; testo += c; lette += attaccato(c); uguali &&= attese.startsWith(lette);
+      if (uguali ? spazioDopo.has(lette.length) : pause[i] >= 5.5 * u) testo += " ";
+    }
+    let k = 0; while (k < lette.length && lette[k] === attese[k]) k++;
+    const aperta = inMorse(attese.slice(k))[0]?.codice ?? "", voto = k - (lette.length - k) * 0.5 + (resto && k === lette.length ? aperta.startsWith(resto) ? 0.3 : -0.1 : 0);
+    if (voto > meglio.voto) meglio = {testo, resto, voto};
+  }
+  return meglio;
 }

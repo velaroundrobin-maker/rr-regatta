@@ -4,10 +4,10 @@ import {LEZIONI, NOMI, FONTI, caratteri, terminiFino, lezioneDi} from "../js/lez
 import {TERMINI, termine, inOnda} from "../js/termini.mjs";
 import {inMorse, nonTrasmissibili, tempi, generaCw, applica, nuovoInterprete} from "../../radio/js/morse.mjs";
 import {CODICE_Q} from "../../radio/js/codici.mjs";
-import {valuta, canone, trova} from "../js/testo.mjs";
+import {valuta, canone, attaccato, trova} from "../js/testo.mjs";
 import {nuovoQso, corrispondente, leggiRst, PAESI} from "../js/qso.mjs";
 import {segna, daRipassare, scelte} from "../js/ripasso.mjs";
-import {giudica} from "../js/mano.mjs";
+import {giudica, leggiBattuto} from "../js/mano.mjs";
 
 const usati = t => inMorse(t).filter(x => !x.spazio).map(x => x.testo);
 test("sedici lezioni: 44 caratteri come la CW Academy, nessuno ripetuto", () => {
@@ -79,10 +79,19 @@ test("ripasso: lo sbagliato torna dopo un minuto, il saputo dopo giorni sempre p
   const st = {}, t0 = 1e12; segna(st, "QTH", true, t0); segna(st, "QRZ", false, t0);
   assert.deepEqual(daRipassare(st, ["QTH", "QRZ", "QSL"], t0 + 61000), ["QRZ", "QSL"]); assert.ok(daRipassare(st, ["QTH"], t0 + 86400000).includes("QTH"));
   segna(st, "QTH", true, t0); assert.equal(st.QTH.quando, t0 + 3 * 86400000);
-  for (const t of TERMINI) { const s = scelte(t, TERMINI); assert.equal(s.length, 4); assert.equal(new Set(s.map(x => x.vuol)).size, 4); assert.ok(s.includes(t)); }
+  for (let k = 0; k < 60; k++) for (const t of TERMINI) { const s = scelte(t, TERMINI); assert.equal(s.length, 4); assert.equal(new Set(s.map(x => x.vuol)).size, 4); assert.ok(s.includes(t)); }
 });
 test("mano: riconosce il ritmo giusto, le linee corte e le lettere attaccate", () => {
   const seq = (t, linea = 3, fra = 3) => { const s = [], p = []; for (const l of inMorse(t).filter(x => !x.spazio)) [...l.codice].forEach((c, i, a) => { s.push(c === "." ? 100 : 100 * linea); p.push(i < a.length - 1 ? 100 : 100 * fra); }); return [t, s, p]; };
   assert.match(giudica(...seq("CQ DE")).consigli[0], /Bel ritmo/); assert.equal(giudica(...seq("CQ DE")).ppm, 12);
   assert.match(giudica(...seq("CQ DE", 1.8)).consigli[0], /corte/); assert.match(giudica(...seq("CQ DE", 3, 1.5)).consigli[0], /attaccate/); assert.equal(giudica("CQ", [1], []), null);
+});
+
+test("tasto negli esercizi: la stessa lettera ripetuta si legge a ogni velocità, uno sbaglio resta uno sbaglio", () => {
+  const batti = (testo, ppm, j = .2) => { const s = [], p = [], u = 1200 / ppm, n = () => 1 + j * (2 * Math.random() - 1); for (const l of inMorse(testo)) { if (l.spazio) { p[p.length - 1] = 7 * u * n(); continue; } [...l.codice].forEach((c, i, a) => { s.push(u * (c === "." ? 1 : 3) * n()); p.push(u * (i < a.length - 1 ? 1 : 3.4) * n()); }); } p[p.length - 1] = 1e9; return [s, p]; };
+  for (const t of ["EEEEE", "TTTTT", "IIIII", "SSSSS", "HHHHH", "MMMMM", "OOOOO", "00000", "55555", "TANTE", "ANT", "CQ CQ DE IU1XJQ K", "UR RST 599 = QTH ALBA <AR>"]) for (const ppm of [5, 8, 12, 16, 22]) {
+    let ok = 0; for (let i = 0; i < 40; i++) if (attaccato(leggiBattuto(t, ...batti(t, ppm)).testo) === attaccato(t)) ok++; assert.ok(ok >= 38, `${t} a ${ppm}: ${ok} su 40`);
+  }
+  assert.equal(leggiBattuto("CQ CQ DE IU1XJQ K", ...batti("CQ CQ DE IU1XJQ K", 9, .1)).testo.trim(), "CQ CQ DE IU1XJQ K");
+  for (const [voluto, battuto] of [["AAAAA", "NNNNN"], ["EEEEE", "IIIII"], ["DE", "BE"], ["K", "R"], ["SONO", "SOSO"]]) assert.ok(valuta(voluto, leggiBattuto(voluto, ...batti(battuto, 12, .1)).testo, {spazi: false}).percento < 100, voluto);
 });

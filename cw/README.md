@@ -3,6 +3,19 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.3.0 (25/12/2026)
+Il Presidente segnala che l'app «ha dei problemi»: ricontrollo completo con tocchi, scrittura di persone vere, processore lento, aggiornamento da versioni vecchie e uso a caso.
+
+- **Lettura dello stampatello rifatta**: il lettore a modelli, provato su lettere scritte da persone vere, ne sbagliava circa una su cinque. Ora `js/scrittura.mjs` usa una piccola rete (256 → 128 → 38, pesi in `js/scrittura-pesi.mjs`, 50 KB, senza internet) allenata su UJI Pen Characters v2 (60 scriventi, CC BY 4.0, credito in Progressi). Su 20 scriventi tenuti fuori dall'allenamento: 26 lettere dall'82 al 92 %; chi scrive in stampatello sta fra 92 e 100 %, gli errori rimasti sono quasi tutti di chi scrive in corsivo. La versione pubblicata è poi allenata su tutti e 60.
+- **Lettere a metà**: la rete ha un'uscita «non finita»; se la lettera sembra a metà si aspetta fino a 2,3 volte l'attesa scelta. Attesa di partenza 1 s (era 0,8).
+- **La tua mano**: quando si corregge una lettera nella casella, la sua forma resta come esempio (4 per carattere, solo nel telefono).
+- **Foglio**: conta un dito solo (il palmo non rompe la lettera), si apre solo quando si deve scrivere, la pagina non scorre, un tocco da solo non diventa una lettera.
+- **Suono**: parte solo quando l'audio del telefono è davvero acceso; un soffio impercettibile tiene sveglio l'altoparlante, così il primo punto non si perde; su iPhone suona anche in silenzioso (dove il sistema lo permette).
+- **Tasto**: negli esercizi si conosce il testo, quindi `leggiBattuto` prova tutte le velocità (prima una serie di E lente si leggeva T).
+- **Vicoli ciechi**: «Ripeti» durante il riascolto di un errore fermava l'esercizio. Nelle domande sulle sigle potevano uscire due risposte uguali.
+- **Aggiornamento**: la versione nuova si carica da sola alla pagina iniziale; prima serviva aprire l'app due volte.
+- Non provato su un telefono vero.
+
 ## Versione 0.2.0 e 0.2.1 (25/12/2026)
 Richieste del Presidente: punti e linee accanto alle lettere; serie di cinque scritte col dito in stampatello, con la correzione; esercizi impostati come nei corsi e nelle dispense in rete.
 

@@ -91,3 +91,8 @@
 .suoni button{min-width:0;padding-left:4px;padding-right:4px}
 .suoni:not(.alfabeto) .segni{gap:2px}.suoni:not(.alfabeto) .segni .p{width:6px}.suoni:not(.alfabeto) .segni .l{width:14px}
 @media (max-width:350px){.suoni:not(.alfabeto) .segni .l{width:11px}}
+/* mentre si scrive o si batte la pagina sta ferma e non si seleziona nulla */
+html{overscroll-behavior:none}
+.lavagna{-webkit-touch-callout:none;scroll-margin:130px 0 96px}
+.tasto,.casella,.comandi button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.foglio{overscroll-behavior:contain}

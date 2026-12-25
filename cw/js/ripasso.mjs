@@ -18,5 +18,6 @@ export function scelte(giusta, tutti, rnd = Math.random, n = 4) {
   const mischia = a => a.map(x => [rnd(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   const altri = tutti.filter(t => t.sigla !== giusta.sigla && t.vuol !== giusta.vuol);
   const pari = mischia(altri.filter(t => t.gruppo === giusta.gruppo)), resto = mischia(altri.filter(t => t.gruppo !== giusta.gruppo));
-  return mischia([giusta, ...[...pari, ...resto].slice(0, n - 1)]);
+  const diverse = [...pari, ...resto].filter((t, i, a) => a.findIndex(x => x.vuol === t.vuol) === i); // mai due risposte uguali
+  return mischia([giusta, ...diverse.slice(0, n - 1)]);
 }

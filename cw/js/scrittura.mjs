@@ -1,8 +1,10 @@
 // Corso CW · legge lo stampatello scritto col dito, senza internet. Non conta l'ordine né il verso dei tratti:
 // si guarda dove passano le linee e con quale inclinazione (quattro direzioni su una griglia 8 × 8),
-// e si confronta con i modelli di ogni carattere, ognuno in più forme e leggermente deformato.
+// e una piccola rete, allenata su lettere scritte da 60 persone vere, dice quale carattere è (scrittura-pesi.mjs).
+import {CARATTERI, PESI} from "./scrittura-pesi.mjs";
 const arco = (cx, cy, rx, ry, a, b, n = 14) => Array.from({length: n + 1}, (_, i) => { const t = (a + (b - a) * i / n) * Math.PI / 180; return [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]; });
 const V = x => [[x, 0], [x, 1]], sx = V(0);
+// Forme disegnate a mano: servono alle prove e a completare l'allenamento.
 export const MODELLI = {
   A: [[[[0, 1], [.5, 0], [1, 1]], [[.2, .62], [.8, .62]]], [[[0, 1], [0, .4], ...arco(.4, .4, .4, .4, 180, 360), [.8, 1]], [[0, .6], [.8, .6]]]],
   B: [[sx, [[0, 0], [.3, 0], ...arco(.35, .24, .3, .24, -90, 90), [0, .48]], [[0, .48], [.35, .48], ...arco(.38, .74, .36, .26, -90, 90), [0, 1]]]],
@@ -61,21 +63,41 @@ export function vettore(tratti) {
   let s = 0; for (let i = 0; i < v.length; i++) { v[i] = Math.sqrt(v[i]); s += v[i] * v[i]; } s = Math.sqrt(s) || 1; for (let i = 0; i < v.length; i++) v[i] /= s;
   return v;
 }
-const deforma = (tr, rot, incl, lar) => { const c = Math.cos(rot), s = Math.sin(rot); return tr.map(t => t.map(([x, y]) => { const X = (x - .4) * lar + incl * (.5 - y), Y = y - .5; return [X * c - Y * s, X * s + Y * c]; })); };
-let base = null;
-const prepara = () => base ??= Object.entries(MODELLI).flatMap(([car, forme]) => forme.flatMap(f => [[0, 0, 1], [.13, 0, 1], [-.13, 0, 1], [0, .2, 1], [0, -.15, 1], [0, 0, .72], [0, 0, 1.35], [.08, .18, .8], [-.08, .1, 1.2]].map(d => [car, vettore(deforma(f, ...d))])));
 export const LEGGIBILI = [...Object.keys(MODELLI), ".", ","];
 // Coppie che in stampatello si scrivono uguali: a deciderle non può essere la forma.
 const UGUALI = ["O0", "I1", "S5", "Z2"];
-export const stessaForma = (a, b) => a === b || UGUALI.some(u => u.includes(a) && u.includes(b));
+const gemella = c => { const u = UGUALI.find(u => u.includes(c)); return u ? u.replace(c, "") : null; };
+export const stessaForma = (a, b) => a === b || gemella(a) === b;
+// La rete: pesi interi a 8 bit, rimessi in scala alla prima lettura.
+let rete = null;
+const prepara = () => rete ??= PESI.map(([scala, b64]) => { const s = atob(b64), v = new Float32Array(s.length); for (let i = 0; i < v.length; i++) v[i] = ((s.charCodeAt(i) << 24) >> 24) * scala; return v; });
+function probabilita(v) {
+  const [a, ba, b, bb] = prepara(), H = ba.length, C = bb.length, h = new Float32Array(H), o = new Float32Array(C); let max = -1e9, tot = 0;
+  for (let i = 0; i < v.length; i++) if (v[i]) for (let j = 0; j < H; j++) h[j] += v[i] * a[i * H + j];
+  for (let j = 0; j < H; j++) { const x = h[j] + ba[j]; if (x > 0) for (let k = 0; k < C; k++) o[k] += x * b[j * C + k]; }
+  for (let k = 0; k < C; k++) { o[k] += bb[k]; max = Math.max(max, o[k]); }
+  for (let k = 0; k < C; k++) { o[k] = Math.exp(o[k] - max); tot += o[k]; }
+  return o.map(x => x / tot);
+}
+// La mano di chi scrive: quando corregge una lettera, la sua forma si tiene come esempio (testo compatto da salvare).
+export const esempio = tratti => btoa(String.fromCharCode(...vettore(tratti).map(x => Math.round(x * 127))));
+const somiglia = (v, b64) => { const s = atob(b64); let p = 0, q = 0; for (let i = 0; i < v.length; i++) { const x = (s.charCodeAt(i) << 24) >> 24; p += x * v[i]; q += x * x; } return q ? p / Math.sqrt(q) : 0; };
 // tratti: [[ [x, y], … ], …] in punti; lato: altezza del foglio. ammessi: i caratteri possibili.
-// → {car, incerti: [car, …]} ; incerti ha più voci quando due letture sono troppo vicine. Null se non c'è scritto nulla.
-export function leggi(tratti, lato, ammessi = LEGGIBILI) {
+// noti: quelli già studiati, un po' più probabili; miei: {carattere: [esempio, …]}.
+// → {car, incerti: [car, …], sospesa: 0-1} ; incerti ha più voci quando due letture sono troppo vicine;
+// sospesa è alta quando sembra una lettera a metà. Null se non c'è scritto nulla, o solo un tocco.
+export function leggi(tratti, lato, ammessi = LEGGIBILI, {noti, miei} = {}) {
   const pieni = tratti.filter(t => t.length); if (!pieni.length) return null;
   const pt = pieni.flat(), xs = pt.map(p => p[0]), ys = pt.map(p => p[1]), g = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / lato;
-  if (pieni.length === 1 && g < 0.2 && (ammessi.includes(".") || ammessi.includes(","))) { const c = g < 0.07 ? "." : ","; return {car: ammessi.includes(c) ? c : c === "." ? "," : ".", incerti: [c]}; }
-  const v = vettore(pieni), min = new Map();
-  for (const [car, m] of prepara()) { if (!ammessi.includes(car)) continue; let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * m[i]; const d = 1 - s; if (d < (min.get(car) ?? 9)) min.set(car, d); }
-  const ord = [...min].sort((a, b) => a[1] - b[1]); if (!ord.length) return null;
-  return {car: ord[0][0], distanza: ord[0][1], incerti: ord.filter(o => o[1] <= ord[0][1] * 1.13 + 0.004).slice(0, 3).map(o => o[0])};
+  if (pieni.length === 1 && g < 0.2 && (ammessi.includes(".") || ammessi.includes(","))) { const c = g < 0.07 ? "." : ","; return {car: ammessi.includes(c) ? c : c === "." ? "," : ".", incerti: [c], sospesa: 0}; }
+  if (g < 0.08) return null;
+  const v = vettore(pieni), p = probabilita(v), pp = c => { const k = CARATTERI.indexOf(c); return k < 0 ? 0 : p[k]; }, voti = [];
+  for (const car of ammessi) {
+    const k = gemella(car); let x = 1.02 * pp(car) + (k ? pp(k) : 0); // fra due gemelle vince quella disegnata meglio
+    if (noti && !noti.includes(car)) x *= 0.4;
+    for (const e of miei?.[car] ?? []) x = Math.max(x, 1.5 * Math.min(1, Math.max(0, (somiglia(v, e) - 0.88) / 0.08)));
+    if (CARATTERI.includes(car)) voti.push([car, x]);
+  }
+  voti.sort((a, b) => b[1] - a[1]); if (!voti.length) return null;
+  return {car: voti[0][0], incerti: voti.filter(o => o[1] >= voti[0][1] * 0.35 && gemella(o[0]) !== voti[0][0]).slice(0, 3).map(o => o[0]), sospesa: p[CARATTERI.length]};
 }

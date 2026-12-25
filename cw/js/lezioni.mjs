@@ -30,7 +30,8 @@ export const FONTI = [
   ["Jeremiah Denton", "National Archives, Stati Uniti", "https://www.archives.gov/exhibits/eyewitness/html.php?section=8"],
   ["Gli ultimi messaggi, 1997 e 1999", "Mount Diablo Amateur Radio Club; Wikipedia, Morse code", "https://www.mdarc.org/operating-aids/morse-code"],
   ["Ted McElroy", "The Art and Skill of Radio-Telegraphy, cap. 26", "https://www.qsl.net/ng3p/haminfo/pierpont/c26.htm"],
-  ["Origine di 73, 88, CQ, DE, ES", "ARRL, Ham Radio History; Wikipedia, Morse code abbreviations", "https://www.arrl.org/ham-radio-history"]
+  ["Origine di 73, 88, CQ, DE, ES", "ARRL, Ham Radio History; Wikipedia, Morse code abbreviations", "https://www.arrl.org/ham-radio-history"],
+  ["Lettura dello stampatello, imparata su lettere scritte da 60 persone (licenza CC BY 4.0, dati rielaborati)", "UJI Pen Characters (Version 2), Prat, Castro, Llorens, Marzal e Vilar, UCI", "https://archive.ics.uci.edu/dataset/177/uji+pen+characters+version+2"]
 ];
 export const NOMI = ["MARIO", "ANNA", "ALBA", "ROMA", "OSTIA", "ALASSIO", "SAVONA", "LOANO", "ITACA"];
 export const LEZIONI = [
