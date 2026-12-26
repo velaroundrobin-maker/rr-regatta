@@ -3,6 +3,19 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.4.0 (26/12/2026): impostazione rifatta
+Il Presidente: «l'app è troppo complessa, non l'abbiamo impostata bene», con la raccolta di corsi e manuali di CW (584 pagine, preparata da RR Radio Lab); e «vorrei anche poter rispondere vocalmente alle lettere, per quando non si può scrivere».
+
+- **Dieci lezioni in linea retta**, quattro caratteri per volta a coppie, come nel corso di IK6PTH (ARI Senigallia): storia, riscaldamento, prima coppia, seconda coppia, ripasso di tutto (90 %), parole vere, chicca. Nessun menu dentro la lezione.
+- **Le lettere nuove si mescolano subito alle vecchie**: Koch trovò che studiare gruppi separati e unirli dopo fa dimenticare i primi (N0HFF, cap. 29).
+- **Un esercizio solo** (`esercizio` in `js/app.mjs`): senti, rispondi, sai subito. Tre modi: dito, voce, tasti. Le lettere sbagliate tornano nella serie dopo.
+- **Voce** (`js/voce.mjs`): nome della lettera, alfabeto radio, città; comandi «ripeti», «non lo so», «basta». Usa il riconoscimento del telefono (Web Speech API, serve internet). Senza permesso o senza rete l'allievo la dice e il telefono dice qual era. Lo schermo resta acceso.
+- **Codice Q e sigle**: cinque alla volta, prima quelle da ripassare, poi le nuove nell'ordine in cui servono in un QSO. **Il QSO**: quattro passi da ascoltare, poi il corrispondente; le opzioni stanno in «Cambia come si fa».
+- **Il tasto** sta in Allenamento libero: i manuali consigliano di trasmettere quando i suoni sono già sicuri.
+- Punti e linee si vedono quando si presenta una lettera e nella correzione, come chiesto dal Presidente; i manuali li sconsigliano, perciò durante l'ascolto non ci sono.
+- Diritti: solo N0HFF permette la riproduzione. Dai corsi si prende il metodo e l'ordine delle lettere, non i testi: i gruppi di cinque li genera l'app.
+- I progressi delle vecchie sedici lezioni non si convertono; restano impostazioni, sigle imparate e mano.
+
 ## Versione 0.3.0 (25/12/2026)
 Il Presidente segnala che l'app «ha dei problemi»: ricontrollo completo con tocchi, scrittura di persone vere, processore lento, aggiornamento da versioni vecchie e uso a caso.
 

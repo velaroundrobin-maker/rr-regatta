@@ -99,3 +99,6 @@ export const termine = parola => {
 // Come si trasmette da solo: i segni di procedura attaccati, il resto lettera per lettera.
 export const PROCEDURA = ["AR", "BT", "KN", "SK", "BK", "AS", "HH"];
 export const inOnda = sigla => PROCEDURA.includes(sigla) ? `<${sigla}>` : sigla;
+
+// L'ordine in cui servono: prima quello che si sente in ogni QSO.
+export const PRIMA = ["CQ", "DE", "K", "QTH", "QSO", "RST", "NAME", "73", "TU", "TNX", "QRL", "QRZ", "QSL", "QRM", "QRN", "GM", "GA", "GE", "GN", "OM", "UR", "ES", "HW", "R", "PSE", "AGN", "QSB", "QRS", "QRQ", "BK", "AR", "BT", "SK", "KN", "AS", "QSY", "QRP", "QRO", "QRT", "QRV"];

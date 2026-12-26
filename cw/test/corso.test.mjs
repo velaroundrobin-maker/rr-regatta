@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {LEZIONI, NOMI, FONTI, caratteri, terminiFino, lezioneDi} from "../js/lezioni.mjs";
-import {TERMINI, termine, inOnda} from "../js/termini.mjs";
+import {LEZIONI, NOMI, FONTI, PAROLE, FRASI, caratteri, paroleFino} from "../js/lezioni.mjs";
+import {interpreta, sicura, RADIO, NOME} from "../js/voce.mjs";
+import {TERMINI, PRIMA, termine, inOnda} from "../js/termini.mjs";
 import {inMorse, nonTrasmissibili, tempi, generaCw, applica, nuovoInterprete} from "../../radio/js/morse.mjs";
 import {CODICE_Q} from "../../radio/js/codici.mjs";
 import {valuta, canone, attaccato, trova} from "../js/testo.mjs";
@@ -9,43 +10,34 @@ import {nuovoQso, corrispondente, leggiRst, PAESI} from "../js/qso.mjs";
 import {segna, daRipassare, scelte} from "../js/ripasso.mjs";
 import {giudica, leggiBattuto} from "../js/mano.mjs";
 
-const usati = t => inMorse(t).filter(x => !x.spazio).map(x => x.testo);
-test("sedici lezioni: 44 caratteri come la CW Academy, nessuno ripetuto", () => {
-  assert.equal(LEZIONI.length, 16);
-  const c = caratteri(16); assert.equal(new Set(c).size, c.length); 
-  for (const x of "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") assert.ok(c.includes(x), x);
-  for (const l of LEZIONI) { assert.equal(l.storia.length, 3); assert.ok(l.storia[2].length >= 3); assert.equal(l.chicca.length, 2); assert.ok(l.termini.length >= 1 && l.parole.length >= 3 && l.frasi.length >= 2, l.titolo); }
-  assert.ok(FONTI.every(f => f.length === 3 && f[2].startsWith("https://")));
+test("dieci lezioni di quattro caratteri, a coppie: tutte le lettere e le cifre, nessuna ripetuta", () => {
+  assert.equal(LEZIONI.length, 10); const c = caratteri(10); assert.equal(new Set(c).size, c.length); assert.equal(c.length, 38);
+  for (const x of "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?/") { assert.ok(c.includes(x), x); assert.ok(RADIO[x], x); }
+  for (const l of LEZIONI) { assert.equal(l.storia.length, 3); assert.ok(l.storia[2].length >= 3); assert.equal(l.chicca.length, 2); assert.ok(l.consiglio.length > 30); assert.ok(l.coppie.every(p => p.length === 2)); assert.ok(paroleFino(l.n).length >= 3, "parole " + l.n); assert.ok(paroleFino(l.n).every(p => [...p].every(x => caratteri(l.n).includes(x)))); }
+  assert.ok(FONTI.every(f => f.length === 3 && /^https?:\/\//.test(f[2])));
 });
-test("nessuna lezione usa caratteri non ancora insegnati", () => {
-  for (const l of LEZIONI) {
-    const noti = new Set(caratteri(l.n));
-    for (const t of [...l.parole, ...l.frasi.map(f => f[0]), ...l.termini.filter(x => x !== "SOS").map(x => termine(x).es), ...l.termini.filter(x => x !== "SOS").map(inOnda)]) {
-      assert.deepEqual(nonTrasmissibili(t), [], t);
-      for (const c of usati(t)) assert.ok(noti.has(c) || ["<AS>", "<HH>"].includes(c), `lezione ${l.n}: «${t}» usa ${c}`);
-    }
-  }
+test("REGOLA DEL PRESIDENTE: ogni sigla nelle frasi e negli esempi ha la sua spiegazione", () => {
+  const italiane = new Set([...PAROLE, ...NOMI, "A", "IN", "TANTE", "ANTENNE", "SONO", "SITO", "MARIO"]);
+  for (const f of [...FRASI.map(f => f[0]), ...TERMINI.filter(t => t.es).map(t => t.es)]) for (const p of f.split(" ").filter(Boolean)) { const pulita = p.replace(/[?,.]+$/, ""); assert.ok(termine(p) || /^\d+W?$/.test(pulita) || /^I[KU]1[A-Z]{3}$/.test(pulita) || italiane.has(pulita), `«${p}» in «${f}» non è spiegata`); }
+  assert.ok(FRASI.every(f => f[1])); assert.ok(PRIMA.every(k => termine(k)?.es)); assert.equal(new Set(PRIMA).size, PRIMA.length);
 });
-test("REGOLA DEL PRESIDENTE: ogni sigla è spiegata quando compare o prima; niente sigle senza spiegazione", () => {
-  const italiane = new Set([...LEZIONI.flatMap(l => l.parole), ...NOMI, "A", "IN", "TANTE", "ANTENNE", "SONO", "SITO", "MARIO"]);
-  for (const l of LEZIONI) {
-    const spiegate = new Set(terminiFino(l.n));
-    for (const f of [...l.frasi.map(f => f[0]), ...l.termini.map(x => termine(x).es)]) for (const p of f.split(" ").filter(Boolean)) {
-      const pulita = p.replace(/[?,.]+$/, "");
-      const t = termine(p);
-      if (t) assert.ok(spiegate.has(t.sigla), `lezione ${l.n}: ${t.sigla} in «${f}» non è ancora spiegata`);
-      else assert.ok(/^\d+W?$/.test(pulita) || /^I[KU]1[A-Z]{3}$/.test(pulita) || italiane.has(pulita), `lezione ${l.n}: «${p}» in «${f}» non è spiegata`);
-    }
-  }
-});
-test("dizionario: voci complete, ognuna insegnata in una lezione, codice Q coerente con la Stazione", () => {
+test("dizionario: voci complete, codice Q coerente con la Stazione; SOS mai negli esercizi", () => {
   assert.equal(new Set(TERMINI.map(t => t.sigla)).size, TERMINI.length);
-  for (const t of TERMINI) { assert.ok(t.origine && t.vuol && t.uso, t.sigla); assert.ok(lezioneDi(t.sigla), t.sigla + " in nessuna lezione"); if (t.gruppo === "q") assert.ok(CODICE_Q.some(q => q.sigla === t.sigla), t.sigla); }
-  for (const l of LEZIONI) for (const s of l.termini) assert.ok(termine(s), s);
+  for (const t of TERMINI) { assert.ok(t.origine && t.vuol && t.uso, t.sigla); if (t.gruppo === "q") assert.ok(CODICE_Q.some(q => q.sigla === t.sigla), t.sigla); }
+  assert.equal(termine("SOS").es, ""); for (const t of [...PAROLE, ...FRASI.map(f => f[0])]) assert.ok(!/SOS\b/.test(t));
 });
-test("SOS si spiega ma non entra mai in un esercizio", () => { assert.equal(termine("SOS").es, ""); for (const l of LEZIONI) for (const t of [...l.parole, ...l.frasi.map(f => f[0])]) assert.ok(!/SOS\b/.test(t)); });
+test("voce: nome della lettera, alfabeto radio, città, comandi, frasi intere", () => {
+  const tutte = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?/"];
+  for (const c of tutte) assert.equal(interpreta([RADIO[c]], tutte)?.car, c, RADIO[c]);
+  for (const [c, n] of Object.entries(NOME)) assert.equal(interpreta([n], tutte)?.car, c, n);
+  for (const [t, c] of [["Ancona", "A"], ["è", "E"], ["Papà", "P"], ["Whisky", "W"], ["doppia v", "W"], ["i lunga", "J"], ["X-ray", "X"], ["punto di domanda", "?"], ["no, Bravo", "B"], ["la lettera emme", "M"], ["Torino.", "T"], ["7", "7"]]) assert.equal(interpreta([t], tutte)?.car, c, t);
+  assert.equal(interpreta(["vi", "bi"], [..."BA"]).car, "B"); // la prima ipotesi non è in gioco: vale la seconda
+  assert.deepEqual(interpreta(["Tango"], [..."EA"]), {altro: "T"}); assert.equal(interpreta(["buongiorno a tutti"], [..."EN"])?.car, undefined); assert.equal(interpreta([""], tutte), null);
+  for (const [t, c] of [["ripeti", "ripeti"], ["non lo so", "passo"], ["basta", "basta"]]) assert.equal(interpreta([t], tutte).comando, c);
+  assert.ok(sicura("tango", ["T"])); assert.ok(!sicura("ti", ["T"])); assert.ok(!sicura("tango", ["E"]));
+});
 test("simulatore: ogni sigla che il corrispondente trasmette è nel corso", () => {
-  const ok = new Set(terminiFino(16));
+  const ok = new Set(TERMINI.map(t => t.sigla));
   for (const ruolo of ["chiamo", "rispondo"]) {
     const lui = {call: "IK2ABC", nome: "ANNA", qth: "MILANO", qthIt: "Milano", rst: "579"}, io = {call: "IU1XJQ", nome: "MARIO", qth: "ALBA"};
     const q = nuovoQso({ruolo, io, lui, ora: 20}); const testi = []; let r = q.inizio(); if (r.messaggio) testi.push(r.messaggio.cw);
