@@ -3,6 +3,18 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.5.0 (27/12/2026): due segni per lezione, ascolto e scrittura
+Il Presidente: «ci sono dei piccoli bug, è complicata, bisogna fare anche esercizi di scrittura; non devi mai introdurre più di 2 lettere o simboli o numeri per lezione; in ogni lezione ci deve essere una parte di ascolto e riconoscimento come di scrittura»; e «la possibilità di saltare alla parte successiva o tornare indietro e rifare la precedente».
+
+- **REGOLA DEL PRESIDENTE: mai più di due segni nuovi per lezione.** Le lezioni sono 19, da due segni (`nuovi` in `js/lezioni.mjs`); `test/corso.test.mjs` fa fallire le prove se una ne ha tre. Vale anche per le sigle: due nuove per giro (`giroDi` in `js/ripasso.mjs`).
+- **Ogni lezione ha sempre le stesse quattro parti**: Leggi, Segni, Ascolta, Scrivi. In basso, sempre in vista, la parte prima e quella dopo; in alto le quattro parti da toccare. Si può saltare, tornare indietro, rifare. Il punto a cui si è arrivati resta (`S.ultima`).
+- **Ascolta** (riconoscimento): i due segni nuovi, poi in mezzo a tutti gli altri, alla fine una parola o una sigla con il suo significato. Si risponde col dito in stampatello, a voce o con i tasti.
+- **Scrivi** (scrittura in Morse, `esTasto`): si vede la lettera e la si batte. Prima serie con punti e linee in vista, poi a memoria. Il punto diventa linea sotto gli occhi mentre si tiene giù. Se è sbagliata l'app dice che cosa si è battuto e la si rifà; conta il primo tentativo. `leggiLettera` in `js/mano.mjs` impara la velocità della mano (`S.punto`).
+- **Meno voci**: pagina iniziale con un pulsante, le lezioni e tre righe; Allenamento libero da sette voci a cinque, con la scelta dei caratteri (prima era bloccato su quelli delle lezioni superate). Velocità, tono e volume nel tasto in alto a destra.
+- **Difetti corretti**: chi andava avanti sotto il 90 % veniva sempre riportato alla lezione vecchia; sui telefoni bassi l'esercizio non stava nello schermo; il foglio spento lasciava scorrere la pagina; senza riconoscimento della voce il ripasso risultava 0 %; nei Progressi mancavano le barre; pulsanti attaccati o evidenziati quello sbagliato in «Ascolta di seguito».
+- Chi aveva fatto lezioni nella 0.4 ritrova l'ascolto già segnato (una lezione vecchia = due nuove); la scrittura è da fare.
+- Non provato su un telefono vero.
+
 ## Versione 0.4.0 (26/12/2026): impostazione rifatta
 Il Presidente: «l'app è troppo complessa, non l'abbiamo impostata bene», con la raccolta di corsi e manuali di CW (584 pagine, preparata da RR Radio Lab); e «vorrei anche poter rispondere vocalmente alle lettere, per quando non si può scrivere».
 

@@ -125,7 +125,8 @@ div.casella.ora{border-color:var(--bianco)}
 .responso .bene{color:var(--verde);font-size:20px}
 .responso .riga-segni{margin:0}
 .area{transition:opacity .15s}
-.area.spenta{opacity:.35;pointer-events:none}
+.area.spenta{opacity:.35}
+.area.spenta button{pointer-events:none}
 .modi{display:flex;align-items:center;gap:6px;margin-top:14px}
 .modi span{color:var(--grigio);font-size:14px;margin-right:2px}
 .modi button{flex:1;min-height:42px;font-size:15px;padding:4px}
@@ -149,7 +150,60 @@ div.casella.ora{border-color:var(--bianco)}
 .passi-qso li>button{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:46px;min-height:46px}
 .alfabeto small{color:var(--grigio);font-size:12px;font-weight:600}
 @media(max-width:350px){.quadro b{font-size:13px}.avvia b{font-size:34px}.carta-lettera .lettera-segni b{font-size:50px}}
-#apri-suono{display:flex;align-items:center;justify-content:flex-start;width:100%}
 .alfabeto button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px}
 .nota{margin-bottom:12px}
-.lavagna{height:clamp(170px,31vh,260px)}
+
+/* 0.5.0: due segni per lezione, quattro parti sempre uguali, passaggio avanti e indietro in basso */
+#vista{padding-bottom:14px}
+.suono-tasto{margin-left:auto;gap:7px;min-height:44px;padding:4px 10px;line-height:1.15;flex:none}
+.suono-tasto .icona{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--rosso)}
+.suono-tasto span{text-align:left;font-size:13px;font-variant-numeric:tabular-nums}
+.suono-tasto small{display:block;color:var(--grigio);font-size:12px;font-weight:600}
+.dentro .testata .logo{display:none}
+.testata .titolo{min-width:0}
+#vista.a-parti{display:flex;flex-direction:column;min-height:calc(100dvh - 62px);padding-bottom:0}
+.parti{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin:0 0 8px}
+.parti button{min-height:40px;padding:2px;font-size:14px;font-weight:700;border:0;border-bottom:4px solid var(--linea);border-radius:8px 8px 0 0;background:none;color:var(--grigio);white-space:nowrap}
+.parti .qui{color:var(--bianco);border-color:var(--rosso)}
+.passaggio{position:sticky;bottom:0;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:auto -10px 0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--fondo) 10px)}
+.passaggio button{min-height:50px;font-size:16px;white-space:nowrap}
+.passaggio .vuoto{visibility:hidden}
+.corpo{padding-bottom:6px}
+.quadro{min-height:74px}
+.quadro b{font-size:18px}
+.quadro.prossima{background:#1c0000}
+.due-punti{display:flex;gap:5px;margin-top:4px}
+.due-punti i,.legenda i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a3a3a}
+.due-punti .bene,.legenda .bene{background:var(--verde)}
+.due-punti .meta,.legenda .meta{background:#ffb300}
+.legenda{margin:8px 0 4px}
+.comandi.tre button{font-size:15px;padding:6px 4px}
+.lavagna{height:clamp(140px,calc(100dvh - 468px),300px);margin-top:0;scroll-margin:80px 0 80px}
+.caselle.lunga div.casella{min-height:44px;font-size:20px;border-radius:9px}
+.responso{min-height:58px;line-height:1.35}
+.modello-lettera{display:flex;align-items:center;justify-content:center;gap:22px;min-height:72px;margin-top:4px}
+.modello-lettera b{font-size:58px;line-height:1}
+.modello-lettera .segni i{height:13px;border-radius:7px}
+.modello-lettera .segni .p{width:13px}.modello-lettera .segni .l{width:38px}
+.modello-lettera .segni{gap:6px}
+.coperti{color:var(--grigio);font-size:15px}
+.segni.miei{display:flex;min-height:20px;gap:6px}
+.segni.miei i{height:14px;border-radius:7px;background:var(--bianco)}
+.segni.miei .p{width:14px}.segni.miei .l{width:40px;transition:width .08s}
+.corpo .tasto{min-height:clamp(110px,calc(100dvh - 520px),210px);margin-top:8px}
+.area .lavagna.spenta{border-color:var(--linea)}
+.modi{margin-top:10px}
+.pannello .titoletto{flex-basis:100%}
+@media(max-width:350px){.suono-tasto{padding:4px 7px}.parti button{font-size:13px}.quadro b{font-size:16px}.passaggio button{font-size:15px;padding:6px 6px}.modello-lettera b{font-size:48px}}
+@media(max-height:430px){.passaggio{position:static}}
+.tasto{flex-direction:column;gap:8px}
+.tasto small{display:flex;align-items:center;gap:6px;letter-spacing:0;font-size:14px;font-weight:600;color:var(--grigio)}
+.tasto small i{height:8px;border-radius:4px;background:currentColor}.tasto small .p{width:8px;margin-right:12px}.tasto small .l{width:24px}
+.tasto.giu small{color:#444}
+.microfono{min-height:132px}.nomi-radio{font-size:15px;line-height:1.5}
+.grande-testo .guida-titolo{margin-bottom:10px}
+/* telefoni bassi: si stringe quello che non si tocca, così l'esercizio sta tutto in vista */
+@media(max-height:670px){.a-parti div.casella{min-height:44px;font-size:22px}.a-parti .responso{min-height:46px;font-size:17px}.a-parti .conta{margin:2px 0}.a-parti .parti button{min-height:34px}.a-parti .modello-lettera{min-height:58px}.a-parti .modello-lettera b{font-size:48px}.a-parti .modi{margin-top:7px}.a-parti .passaggio{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.a-parti .passaggio button{min-height:46px}.a-parti .carta-lettera{min-height:124px}.a-parti .microfono{min-height:112px}}
+@media(max-height:590px){.a-parti .lavagna{height:132px}.a-parti .parti{margin-bottom:4px}.a-parti .microfono svg{width:40px;height:40px}.a-parti .corpo .tasto{min-height:104px}.a-parti .modello-lettera b{font-size:40px}.a-parti .modello-lettera{min-height:46px}}
+.cambia-modo{margin-top:16px;min-height:46px;font-size:15px;color:var(--grigio)}
+.lettere-stato .barretta{height:8px;padding:0;border-radius:4px;background:#2a2a2a}

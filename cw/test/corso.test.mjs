@@ -1,20 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {LEZIONI, NOMI, FONTI, PAROLE, FRASI, caratteri, paroleFino} from "../js/lezioni.mjs";
+import {LEZIONI, NOMI, FONTI, PAROLE, FRASI, caratteri, paroleDi} from "../js/lezioni.mjs";
 import {interpreta, sicura, RADIO, NOME} from "../js/voce.mjs";
 import {TERMINI, PRIMA, termine, inOnda} from "../js/termini.mjs";
 import {inMorse, nonTrasmissibili, tempi, generaCw, applica, nuovoInterprete} from "../../radio/js/morse.mjs";
 import {CODICE_Q} from "../../radio/js/codici.mjs";
 import {valuta, canone, attaccato, trova} from "../js/testo.mjs";
 import {nuovoQso, corrispondente, leggiRst, PAESI} from "../js/qso.mjs";
-import {segna, daRipassare, scelte} from "../js/ripasso.mjs";
-import {giudica, leggiBattuto} from "../js/mano.mjs";
+import {segna, giroDi, scelte} from "../js/ripasso.mjs";
+import {giudica, leggiBattuto, leggiLettera} from "../js/mano.mjs";
 
-test("dieci lezioni di quattro caratteri, a coppie: tutte le lettere e le cifre, nessuna ripetuta", () => {
-  assert.equal(LEZIONI.length, 10); const c = caratteri(10); assert.equal(new Set(c).size, c.length); assert.equal(c.length, 38);
+test("REGOLA DEL PRESIDENTE: mai più di due segni nuovi per lezione; tutte le lettere e le cifre, nessuna ripetuta", () => {
+  assert.equal(LEZIONI.length, 19); for (const l of LEZIONI) { assert.ok(l.nuovi.length <= 2, "lezione " + l.n); assert.equal(new Set(l.nuovi).size, l.nuovi.length); assert.equal(l.n, LEZIONI.indexOf(l) + 1); }
+  const c = caratteri(19); assert.equal(new Set(c).size, c.length); assert.equal(c.length, 38);
   for (const x of "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?/") { assert.ok(c.includes(x), x); assert.ok(RADIO[x], x); }
-  for (const l of LEZIONI) { assert.equal(l.storia.length, 3); assert.ok(l.storia[2].length >= 3); assert.equal(l.chicca.length, 2); assert.ok(l.consiglio.length > 30); assert.ok(l.coppie.every(p => p.length === 2)); assert.ok(paroleFino(l.n).length >= 3, "parole " + l.n); assert.ok(paroleFino(l.n).every(p => [...p].every(x => caratteri(l.n).includes(x)))); }
+});
+test("ogni lezione ha la sua pagina da leggere, il consiglio, la chicca e una parola fatta solo con segni già studiati", () => {
+  assert.equal(new Set(LEZIONI.map(l => l.storia[1])).size, 19); assert.equal(new Set(LEZIONI.map(l => l.chicca[0])).size, 19); assert.equal(new Set(LEZIONI.map(l => l.consiglio)).size, 19);
+  for (const l of LEZIONI) {
+    assert.equal(l.storia.length, 3); assert.ok(l.storia[2].length >= 3); assert.equal(l.chicca.length, 2); assert.ok(l.consiglio.length > 30);
+    const p = paroleDi(l.n), sa = new Set(caratteri(l.n)); assert.ok(l.n === 1 || p.length, "parole " + l.n); for (const x of p) { assert.ok([...x.cw].every(c => sa.has(c)), x.cw); assert.notEqual(x.cw, "SOS"); if (!PAROLE.includes(x.cw)) assert.ok(x.it, x.cw + " senza significato"); }
+  }
   assert.ok(FONTI.every(f => f.length === 3 && /^https?:\/\//.test(f[2])));
+});
+test("sigle: un giro porta al massimo due sigle nuove; quelle sbagliate tornano, quelle sapute no", () => {
+  const st = {}, t0 = 1e12; let g = giroDi(st, PRIMA, t0); assert.deepEqual(g, {nuove: ["CQ", "DE"], ripasso: []});
+  segna(st, "CQ", true, t0); segna(st, "DE", false, t0); g = giroDi(st, PRIMA, t0 + 61000); assert.deepEqual(g, {nuove: ["K", "QTH"], ripasso: ["DE"]});
+  for (const k of PRIMA) segna(st, k, false, t0); g = giroDi(st, PRIMA, t0 + 61000); assert.equal(g.nuove.length, 0); assert.equal(g.ripasso.length, 3);
+});
+test("scrittura in Morse, una lettera alla volta: giusta a ogni velocità della mano, sbagliata resta sbagliata", () => {
+  const cod = c => inMorse(c)[0].codice, batti = (c, ppm, j = .25) => [...cod(c)].map(x => 1200 / ppm * (x === "." ? 1 : 3) * (1 + j * (2 * Math.random() - 1)));
+  for (const c of caratteri(19)) for (const [ppm, mio] of [[7, 10], [10, 10], [12, 10], [18, 18], [22, 20]]) { let ok = 0; for (let i = 0; i < 100; i++) ok += leggiLettera(cod(c), batti(c, ppm), 1200 / mio).ok; assert.ok(ok >= 97, `${c} a ${ppm} (mano ${mio}): ${ok} su 100`); }
+  // L'app impara la mano: dopo una quindicina di lettere giuste anche chi batte a 18 o a 6 parole al minuto è letto bene.
+  for (const ppm of [6, 18]) { let u = 120; for (let k = 0; k < 15; k++) { const c = "ANKRD"[k % 5]; u = Math.min(216, Math.max(67, leggiLettera(cod(c), batti(c, ppm, .1), u).punto)); } for (const c of "ETIMSOH50") { let ok = 0; for (let i = 0; i < 100; i++) ok += leggiLettera(cod(c), batti(c, ppm, .15), u).ok; assert.ok(ok >= 95, `${c} a ${ppm}: ${ok}`); } }
+  // Le lettere con punti e linee valgono anche per una mano molto lenta o molto veloce.
+  for (const c of "ANKRPLFCYQXWJBDGUV") for (const ppm of [4, 30]) for (let i = 0; i < 30; i++) assert.ok(leggiLettera(cod(c), batti(c, ppm, .15), 120).ok, `${c} a ${ppm}`);
+  for (const [voluta, battuta] of [["A", "N"], ["A", "I"], ["A", "M"], ["E", "T"], ["T", "E"], ["I", "M"], ["S", "H"], ["H", "5"], ["U", "V"], ["K", "R"], ["B", "6"], ["O", "0"]]) for (let i = 0; i < 50; i++) { const r = leggiLettera(cod(voluta), batti(battuta, 10, .15), 120); assert.ok(!r.ok, voluta + battuta); assert.equal(r.battuto, cod(battuta)); }
 });
 test("REGOLA DEL PRESIDENTE: ogni sigla nelle frasi e negli esempi ha la sua spiegazione", () => {
   const italiane = new Set([...PAROLE, ...NOMI, "A", "IN", "TANTE", "ANTENNE", "SONO", "SITO", "MARIO"]);
@@ -69,7 +90,7 @@ test("confronti: segni di procedura in ogni forma, spazi, nominativo quasi giust
 });
 test("ripasso: lo sbagliato torna dopo un minuto, il saputo dopo giorni sempre più lunghi", () => {
   const st = {}, t0 = 1e12; segna(st, "QTH", true, t0); segna(st, "QRZ", false, t0);
-  assert.deepEqual(daRipassare(st, ["QTH", "QRZ", "QSL"], t0 + 61000), ["QRZ", "QSL"]); assert.ok(daRipassare(st, ["QTH"], t0 + 86400000).includes("QTH"));
+  assert.deepEqual(giroDi(st, ["QTH", "QRZ", "QSL"], t0 + 61000), {nuove: ["QSL"], ripasso: ["QRZ"]}); assert.ok(giroDi(st, ["QTH"], t0 + 86400000).ripasso.includes("QTH"));
   segna(st, "QTH", true, t0); assert.equal(st.QTH.quando, t0 + 3 * 86400000);
   for (let k = 0; k < 60; k++) for (const t of TERMINI) { const s = scelte(t, TERMINI); assert.equal(s.length, 4); assert.equal(new Set(s.map(x => x.vuol)).size, 4); assert.ok(s.includes(t)); }
 });

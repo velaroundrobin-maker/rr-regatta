@@ -46,3 +46,14 @@ export function leggiBattuto(atteso, segni, pause) {
   }
   return meglio;
 }
+
+// Una lettera sola, sapendo quale doveva essere. punto: la durata del punto di chi batte, in ms.
+// Di regola è una linea quello che dura quasi due punti (la metà giusta fra uno e tre). Se la lettera ha sia punti sia linee conta il confronto fra loro:
+// così vale anche la mano molto lenta o molto veloce. → {ok, battuto, punto}: punto è la durata aggiornata.
+export const SOGLIA = 1.8;
+export function leggiLettera(codice, segni, punto) {
+  const battuto = segni.map(d => d >= SOGLIA * punto ? "-" : ".").join(""), di = x => segni.filter((_, i) => codice[i] === x); let ok = battuto === codice;
+  if (!ok && segni.length === codice.length && codice.includes(".") && codice.includes("-")) ok = Math.min(...di("-")) >= 1.6 * Math.max(...di("."));
+  let nuovo = punto; if (ok) { const stime = [codice.includes(".") && med(di(".")), codice.includes("-") && med(di("-")) / 3].filter(Boolean); nuovo = 0.75 * punto + 0.25 * stime.reduce((a, b) => a + b, 0) / stime.length; }
+  return {ok, battuto: ok ? codice : battuto, punto: nuovo};
+}
