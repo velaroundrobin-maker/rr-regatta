@@ -77,6 +77,8 @@ export const paroleFinoA = n => {
 export const paroleDi = n => { const tutte = paroleFinoA(n), oggi = tutte.filter(x => nuoviDi(n).some(c => x.cw.includes(c))); return oggi.length ? oggi : tutte; };
 export const FONTI = [
   ["Koch, 1936: segni nuovi subito in mezzo agli altri, velocità vera, 90 %", "Long Island CW Club, sintesi dello studio di L. Koch; W. G. Pierpont N0HFF, cap. 29", "https://longislandcwclub.org/wp-content/uploads/2022/11/EXECUTIVE-SUMMARY-KOCH-1936.pdf"],
+  ["Velocità che si usano davvero", "FOC, Guide to Morse Code Proficiency; ARI Ancona, Educational CW Resources", "https://g4foc.org/resources/documents/foc_guide_to_morse_code_proficiency_v1.4.pdf"],
+  ["Altezza del tono sulle radio vere", "Manuali Icom IC-7600 (da 300 a 900 Hz) e Yaesu FT-817ND (da 300 a 1000 Hz)", "https://www.manualslib.com/manual/738735/Yaesu-Ft-817nd.html?page=33"],
   ["Impostazione delle lezioni: i caratteri a coppie, poi il ripasso di tutto", "IK6PTH, Corso di CW, ARI Senigallia (2014)", "https://www.arisenigallia.it"],
   ["Dire la lettera ad alta voce, sedute brevi, coppie alternate, non indovinare", "W. G. Pierpont N0HFF, L'arte e il talento della radiotelegrafia, edizione italiana INORC", "https://www.inorc.it"],
   ["Gruppi di cinque a tre velocità", "Giorgio I2TFJ, ARI Cernusco sul Naviglio", "http://www.aricernusco.it/it/telegrafia.html"],

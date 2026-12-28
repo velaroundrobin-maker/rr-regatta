@@ -3,6 +3,14 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.6.0 (28/12/2026): toni e velocità reali, ripasso delle lettere più sbagliate
+Il Presidente: «quando schiaccio il bottone del mio tasto sia tra i toni effettivamente usati»; «quando faccio un ripasso di farmi ripassare tra le altre le lettere che sbaglio di più, sia a sentirle che a scriverle»; «la velocità e il tono devo poterla modificare, ma tu mi suggerirai quelle che si usano veramente».
+
+- **Un tono solo**, come nelle radio vere, dove la stessa regolazione vale per il segnale ricevuto e per il proprio tasto: il tasto suona alla stessa altezza e allo stesso volume dell'ascolto (prima era a 600 Hz e metà volume, l'ascolto a 700). Misurato in Chrome a 500, 700 e 850 Hz.
+- **Valori reali** (`js/valori.mjs`, con le fonti): si cambia tutto, ma sotto ogni cursore c'è scritto se quel valore si usa davvero; «Valori consigliati» riporta a 20 ppm, 700 Hz, mano a 10 ppm. Il tono va da 400 a 900 Hz.
+- **Ripasso** (pagina iniziale): tre parti, Lettere, Ascolta, Scrivi. In ogni serie circa tre lettere su cinque sono fra le più sbagliate, le altre in mezzo; se di solito si scambia una lettera con un'altra torna anche quella (`js/deboli.mjs`). L'ascolto (`S.car`) e la scrittura (`S.bat`) si contano a parte; gli errori recenti pesano di più.
+- Anche nelle lezioni e in Allenamento libero le lettere sbagliate escono più spesso. Nei Progressi ci sono le due tabelle.
+
 ## Versione 0.5.0 (27/12/2026): due segni per lezione, ascolto e scrittura
 Il Presidente: «ci sono dei piccoli bug, è complicata, bisogna fare anche esercizi di scrittura; non devi mai introdurre più di 2 lettere o simboli o numeri per lezione; in ogni lezione ci deve essere una parte di ascolto e riconoscimento come di scrittura»; e «la possibilità di saltare alla parte successiva o tornare indietro e rifare la precedente».
 

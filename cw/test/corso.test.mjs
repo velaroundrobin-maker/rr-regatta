@@ -8,6 +8,8 @@ import {CODICE_Q} from "../../radio/js/codici.mjs";
 import {valuta, canone, attaccato, trova} from "../js/testo.mjs";
 import {nuovoQso, corrispondente, leggiRst, PAESI} from "../js/qso.mjs";
 import {segna, giroDi, scelte} from "../js/ripasso.mjs";
+import {errore, peggiori, pesata, serieRipasso} from "../js/deboli.mjs";
+import {VALORI, fascia, nei} from "../js/valori.mjs";
 import {giudica, leggiBattuto, leggiLettera} from "../js/mano.mjs";
 
 test("REGOLA DEL PRESIDENTE: mai più di due segni nuovi per lezione; tutte le lettere e le cifre, nessuna ripetuta", () => {
@@ -107,4 +109,19 @@ test("tasto negli esercizi: la stessa lettera ripetuta si legge a ogni velocità
   }
   assert.equal(leggiBattuto("CQ CQ DE IU1XJQ K", ...batti("CQ CQ DE IU1XJQ K", 9, .1)).testo.trim(), "CQ CQ DE IU1XJQ K");
   for (const [voluto, battuto] of [["AAAAA", "NNNNN"], ["EEEEE", "IIIII"], ["DE", "BE"], ["K", "R"], ["SONO", "SOSO"]]) assert.ok(valuta(voluto, leggiBattuto(voluto, ...batti(battuto, 12, .1)).testo, {spazi: false}).percento < 100, voluto);
+});
+
+test("REGOLA DEL PRESIDENTE: nel ripasso le lettere più sbagliate tornano più spesso, in mezzo alle altre; ascolto e scrittura a parte", () => {
+  const noti = [..."ETANIMUDSOVB"], ok = Array(20).fill(1), car = Object.fromEntries(noti.map(c => [c, [...ok]])); car.U = [1, 0, 0, 1, 0]; car.V = [0, 1, 0, 1, 1]; car.B = [1, 1, 0, 1, 1];
+  assert.deepEqual(peggiori(car, noti), ["U", "V", "B"]); assert.deepEqual(peggiori({}, noti), []); assert.ok(errore([0, 1, 1, 1, 1, 1, 1, 1, 1, 1]) < errore([1, 1, 1, 1, 1, 1, 1, 1, 1, 0]));
+  const conta = {}; let n = 0; for (let i = 0; i < 2000; i++) { const s = serieRipasso(car, noti, {U: "A"}); assert.equal(s.length, 5); assert.ok(s.every(c => noti.includes(c))); assert.ok(s.filter(c => "UVB".includes(c)).length >= 2 && s.some(c => !"UVB".includes(c)), s.join("")); for (const c of s) { conta[c] = (conta[c] ?? 0) + 1; n++; } }
+  assert.ok(conta.U > conta.V && conta.V > conta.B && conta.B > 2 * conta.E, JSON.stringify(conta)); assert.ok(conta.A > 2 * conta.E, "quella con cui la scambi torna di più"); assert.ok(noti.every(c => conta[c] > 20), "nessuna sparisce");
+  assert.ok((conta.U + conta.V + conta.B) / n > 0.5 && (conta.U + conta.V + conta.B) / n < 0.75);
+  // Nessun errore, una sola lettera fragile, due lettere in tutto: la serie c'è sempre.
+  for (const [st, l] of [[{}, noti], [{E: [0]}, ["E", "T"]], [{T: [0, 0]}, noti], [{E: [0], T: [0]}, ["E", "T"]]]) for (let i = 0; i < 200; i++) assert.equal(serieRipasso(st, l).length, 5);
+  let u = 0; for (let i = 0; i < 4000; i++) u += pesata(noti, car) === "U"; assert.ok(u / 4000 > 2.5 / 12, "anche nelle lezioni le fragili pesano di più: " + u);
+});
+test("REGOLA DEL PRESIDENTE: velocità e tono modificabili, ma i valori consigliati sono quelli reali", () => {
+  for (const k of ["ppm", "tono", "ppmTasto"]) { const v = VALORI[k]; assert.ok(fascia(k, v.consigliato).reale, k); for (let x = v.min; x <= v.max; x++) assert.ok(fascia(k, x).testo.length > 10); assert.equal(nei(k, 1e6), v.max); assert.equal(nei(k, 0), v.min); }
+  assert.ok(fascia("ppm", 18).reale && !fascia("ppm", 8).reale && !fascia("ppm", 40).reale); assert.ok(fascia("tono", 600).reale && !fascia("tono", 400).reale && !fascia("tono", 900).reale); assert.ok(fascia("ppmTasto", 12).reale && !fascia("ppmTasto", 28).reale);
 });

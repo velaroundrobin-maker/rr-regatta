@@ -1,0 +1,14 @@
+// Corso CW · velocità e toni che si usano davvero in radio. REGOLA DEL PRESIDENTE (28/12/2026): si possono sempre cambiare,
+// ma l'app suggerisce quelli reali e dice quando ci si allontana.
+// Fonti: FOC, Guide to Morse Code Proficiency (quasi tutti fra 15 e 25 parole al minuto, in gara fra 20 e 35);
+// ARI Ancona, Educational CW Resources (principianti da 5 a 10; con il tasto verticale circa 15, pochi arrivano a 20 o 25; suoni da imparare ad almeno 15);
+// N0HFF, cap. 14 (toni più usati da 500 Hz in su, alcuni 300 o 400); manuali Icom (da 300 a 900 Hz, di serie 600) e Yaesu FT-817 (da 300 a 1000, di serie 700).
+// fasce: [fino a, che cosa vuol dire, si usa davvero?]
+export const VALORI = {
+  ppm: {min: 5, max: 40, consigliato: 20, fasce: [[9, "Da principianti. Per imparare i suoni è troppo lenta: si contano punti e linee.", false], [14, "Da chi va piano. Per imparare i suoni è meglio almeno 15.", false], [25, "Reale: quasi tutti i collegamenti stanno fra 15 e 25.", true], [35, "Reale nelle gare.", true], [99, "Da pochi esperti.", false]]},
+  tono: {min: 400, max: 900, consigliato: 700, fasce: [[490, "Grave: lo usano in pochi.", false], [800, "Reale: le radio escono di fabbrica su 600 o 700 Hz.", true], [9999, "Acuto: c'è chi lo usa, ma non è il più comune.", false]]},
+  ppmTasto: {min: 5, max: 30, consigliato: 10, fasce: [[9, "Reale per chi comincia.", true], [15, "Reale con un tasto verticale.", true], [25, "Con un tasto verticale ci arrivano in pochi.", false], [99, "Da manipolatore elettronico, non da tasto verticale.", false]]},
+  eff: {min: 4, max: 40, consigliato: 8}
+};
+export const fascia = (k, v) => { const f = VALORI[k]?.fasce?.find(x => v <= x[0]); return f ? {testo: f[1], reale: f[2]} : null; };
+export const nei = (k, v) => Math.min(VALORI[k].max, Math.max(VALORI[k].min, v));

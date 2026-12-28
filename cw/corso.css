@@ -207,3 +207,15 @@ div.casella.ora{border-color:var(--bianco)}
 @media(max-height:590px){.a-parti .lavagna{height:132px}.a-parti .parti{margin-bottom:4px}.a-parti .microfono svg{width:40px;height:40px}.a-parti .corpo .tasto{min-height:104px}.a-parti .modello-lettera b{font-size:40px}.a-parti .modello-lettera{min-height:46px}}
 .cambia-modo{margin-top:16px;min-height:46px;font-size:15px;color:var(--grigio)}
 .lettere-stato .barretta{height:8px;padding:0;border-radius:4px;background:#2a2a2a}
+/* 0.6.0: le lettere da ripassare */
+.deboli{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.deboli button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:104px;min-width:0;padding:8px 2px}
+.deboli .riga-segni{margin:0 0 3px;justify-content:center}.deboli .lettera-segni b{font-size:32px}
+.deboli .segni{gap:2px}.deboli .segni .p{width:6px}.deboli .segni .l{width:14px}
+.deboli small{color:var(--grigio);font-size:13px;font-weight:600;min-height:16px;line-height:1.2}
+.corpo>.titoletto{margin-top:16px}
+.pannello .cursore .fascia{flex:1 0 100%;font-size:13px;font-weight:600;color:#ffb300;line-height:1.3}
+.pannello .cursore .fascia.reale{color:var(--verde)}
+button:disabled{opacity:.45}
+.pannello .cursore{margin:0 0 10px}
+.pannello .largo{margin:0 0 8px}
