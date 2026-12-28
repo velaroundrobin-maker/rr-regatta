@@ -125,3 +125,15 @@ test("REGOLA DEL PRESIDENTE: velocità e tono modificabili, ma i valori consigli
   for (const k of ["ppm", "tono", "ppmTasto"]) { const v = VALORI[k]; assert.ok(fascia(k, v.consigliato).reale, k); for (let x = v.min; x <= v.max; x++) assert.ok(fascia(k, x).testo.length > 10); assert.equal(nei(k, 1e6), v.max); assert.equal(nei(k, 0), v.min); }
   assert.ok(fascia("ppm", 18).reale && !fascia("ppm", 8).reale && !fascia("ppm", 40).reale); assert.ok(fascia("tono", 600).reale && !fascia("tono", 400).reale && !fascia("tono", 900).reale); assert.ok(fascia("ppmTasto", 12).reale && !fascia("ppmTasto", 28).reale);
 });
+
+test("REGOLA DEL PRESIDENTE: niente lampi. Il tasto premuto resta sotto la soglia di WCAG 2.3.1; testi leggibili di giorno e di sera", async () => {
+  const css = (await import("node:fs")).readFileSync(new URL("../corso.css", import.meta.url), "utf8"), leggi = sel => Object.fromEntries([...css.slice(css.indexOf(sel + "{") + sel.length + 1).split("}")[0].matchAll(/--([\w-]+):(#[0-9a-f]+)/g)].map(m => [m[1], m[2]]));
+  const L = h => { const x = h.length === 4 ? [...h.slice(1)].map(c => c + c) : h.slice(1).match(/../g); const [r, g, b] = x.map(v => parseInt(v, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, contrasto = (a, b) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
+  const giorno = leggi(":root"), sera = {...giorno, ...leggi(":root[data-luci=sera]")}; assert.ok(giorno.premuto && sera.premuto !== giorno.premuto);
+  for (const t of [giorno, sera]) {
+    assert.ok(L(t.premuto) - L("#000") < 0.1, "il tasto premuto lampeggia"); assert.ok(contrasto(t["su-pieno"], t.pieno) >= 4.5);
+    for (const testo of ["bianco", "grigio", "verde", "giallo"]) for (const sotto of ["fondo", "pannello"]) assert.ok(contrasto(t[testo], t[sotto]) >= 4.5, `${testo} su ${sotto}: ${contrasto(t[testo], t[sotto]).toFixed(1)}`);
+    assert.ok(contrasto(t.campo, t.fondo) >= 3, "bordo dei campi");
+  }
+  assert.ok(L(sera.bianco) < 0.45 && L(sera.fondo) < 0.005, "di sera niente bianco"); assert.ok(!/\.tasto\.giu\{[^}]*background:(var\(--bianco\)|#fff)/.test(css));
+});

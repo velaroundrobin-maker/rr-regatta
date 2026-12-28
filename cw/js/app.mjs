@@ -12,7 +12,7 @@ import {VALORI, fascia, nei} from "./valori.mjs";
 import {leggi, stessaForma, esempio, LEGGIBILI} from "./scrittura.mjs";
 import {RADIO, NOME, capisce, ascolta as ascoltaVoce, smetti, parla, zittisci} from "./voce.mjs";
 
-const VERSIONE = "0.6.0", CHIAVE = "rr-corso-cw";
+const VERSIONE = "0.7.0", CHIAVE = "rr-corso-cw";
 const $ = id => document.getElementById(id);
 const el = (tag, cl, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; e.append(...figli.filter(f => f != null && f !== false)); return e; };
 const metti = (dove, ...figli) => dove.append(...figli.filter(f => f != null && f !== false));
@@ -23,7 +23,7 @@ const mischia = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).
 const dopo = (ms, f) => { const t = generazione, fai = () => { if (t !== generazione) return; if (document.hidden) document.addEventListener("visibilitychange", fai, {once: true}); else f(); }; setTimeout(fai, ms); };
 
 // ---------- memoria ----------
-const S = {imp: {ppm: 20, eff: 8, tono: 700, volume: 0.8, ppmTasto: 10, disturbo: 0, scrive: "dito", attesa: 1, fino: 0}, corso: {}, ultima: [1, 0], profilo: {call: "IU1XJQ", nome: "", qth: ""}, car: {}, bat: {}, scambi: {car: {}, bat: {}}, cod: {}, giorni: {}, mano: {}, punto: 0, qso: 0, dati: 4};
+const S = {imp: {ppm: 20, eff: 8, tono: 700, volume: 0.8, ppmTasto: 10, disturbo: 0, scrive: "dito", attesa: 1, fino: 0, luci: "auto"}, corso: {}, ultima: [1, 0], profilo: {call: "IU1XJQ", nome: "", qth: ""}, car: {}, bat: {}, scambi: {car: {}, bat: {}}, cod: {}, giorni: {}, mano: {}, punto: 0, qso: 0, dati: 4};
 try {
   const s = JSON.parse(localStorage.getItem(CHIAVE) || "{}"); for (const k in s) S[k] = typeof S[k] === "object" && !Array.isArray(S[k]) ? {...S[k], ...s[k]} : s[k];
   if (s.dati !== undefined && s.dati < 3 || s.imp && s.dati === undefined) { if (S.imp.attesa === 0.8) S.imp.attesa = 1; if (S.imp.scrive === "tastiera") S.imp.scrive = "tasti"; }
@@ -41,6 +41,8 @@ const conta20 = (dove, c, ok) => { const v = S[dove][c] ?? (S[dove][c] = []); v.
 const corso = n => S.corso[n] ?? (S.corso[n] = {});
 const fatta = n => S.corso[n]?.asc != null && S.corso[n]?.scr != null, bene = n => (S.corso[n]?.asc ?? 0) >= 90 && (S.corso[n]?.scr ?? 0) >= 90;
 const io = () => ({call: S.profilo.call || "IU1XJQ", nome: S.profilo.nome || "MARIO", qth: S.profilo.qth || "ALBA"});
+// Quello che cambia da solo lo legge anche chi usa il lettore di schermo.
+const avvisa = n => { n.setAttribute("role", "status"); return n; };
 let tAvviso;
 function avviso(t, ms = 5000) { $("avviso").textContent = t; $("avviso").hidden = false; clearTimeout(tAvviso); tAvviso = setTimeout(() => { $("avviso").hidden = true; }, ms); }
 
@@ -90,12 +92,12 @@ function suona(testo, {ppm = S.imp.ppm, eff = Math.min(S.imp.eff, ppm), mano = 0
 }
 const ascolta = (testo, scritta = "▶ Ascolta", cl = "", opz) => bott(scritta, cl, () => suona(testo, opz));
 
-function rigaSuono() { const i = S.imp, b = $("apri-suono"); b.innerHTML = '<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>'; b.append(el("span", "", `${i.ppm} ppm`, el("small", "", `${i.tono} Hz`))); }
+function rigaSuono() { const i = S.imp, b = $("apri-suono"); b.innerHTML = '<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>'; b.append(el("span", "nascosto", "Suono e schermo: "), el("span", "", `${i.ppm} ppm`, el("small", "", `${i.tono} Hz`))); }
 function pannelloSuono() {
   const box = $("suono"), i = S.imp, tutti = []; box.replaceChildren();
   const curs = (nome, k, min, max, passo, unita, dopo, prova) => {
     const dice = () => `${k === "volume" ? Math.round(i[k] * 100) : String(i[k]).replace(".", ",")}${unita}`, v = el("b", "", dice()), r = el("input"), nota = el("small", "fascia"); Object.assign(r, {type: "range", min, max, step: passo, value: i[k]}); r.setAttribute("aria-label", nome);
-    const agg = () => { r.value = i[k]; v.textContent = dice(); const f = fascia(k, i[k]); nota.hidden = !f; if (f) { nota.textContent = f.testo; nota.classList.toggle("reale", f.reale); } solito(); };
+    const agg = () => { r.value = i[k]; r.style.setProperty("--q", `${100 * (i[k] - min) / (max - min)}%`); v.textContent = dice(); const f = fascia(k, i[k]); nota.hidden = !f; if (f) { nota.textContent = f.testo; nota.classList.toggle("reale", f.reale); } solito(); };
     r.addEventListener("input", () => { i[k] = +r.value; dopo?.(); agg(); rigaSuono(); salva(); }); if (prova) r.addEventListener("change", () => suona(prova));
     const l = el("label", "cursore", el("span", "", nome), r, v, nota); l.agg = agg; tutti.push(l); return l;
   };
@@ -107,7 +109,8 @@ function pannelloSuono() {
   const lett = reale("Velocità", "ppm", 1, " ppm", () => { if (i.eff > i.ppm) { i.eff = i.ppm; eff.agg(); } }, "CQ");
   const dist = el("select"); ["Nessuno", "Leggero", "Forte", "Forte, con evanescenza (QSB)"].forEach((t, k) => { const o = el("option", "", t); o.value = k; dist.append(o); }); dist.value = i.disturbo;
   dist.addEventListener("change", () => { i.disturbo = +dist.value; salva(); });
-  metti(box, el("h2", "titoletto", "Quando ascolti"), lett, reale("Tono, anche del tuo tasto", "tono", 10, " Hz", null, "A"), curs("Volume, anche del tuo tasto", "volume", 0.1, 1, 0.05, " %", null, "A"),
+  const schermo = el("div", "modi"); const luci = () => { rrLuci(i.luci); schermo.replaceChildren(...[["auto", "Automatico"], ["giorno", "Giorno"], ["sera", "Sera"]].map(([k, t]) => { const b = bott(t, i.luci === k ? "attivo" : "", () => { i.luci = k; salva(); luci(); }); b.setAttribute("aria-pressed", i.luci === k); return b; })); }; luci();
+  metti(box, el("h2", "titoletto", "Schermo"), schermo, el("p", "nota", "«Sera» toglie il bianco e abbassa i colori. In automatico dalle 20 alle 7."), el("h2", "titoletto", "Quando ascolti"), lett, reale("Tono, anche del tuo tasto", "tono", 10, " Hz", null, "A"), curs("Volume, anche del tuo tasto", "volume", 0.1, 1, 0.05, " %", null, "A"),
     el("h2", "titoletto", "Quando scrivi in Morse"), reale("Velocità della tua mano", "ppmTasto", 1, " ppm", () => { S.punto = 0; }), consigliati,
     el("details", "altro", el("summary", "", "Altre regolazioni"), eff, curs("Dito: attesa dopo ogni lettera", "attesa", 0.4, 2, 0.1, " s"), el("div", "campi uno", el("label", "", "Disturbo in banda", dist))),
     el("div", "comandi", ascolta("ALBA", "▶ Prova"), bott("Fatto", "principale", () => apriSuono(false))), el("p", "nota", "«ppm» vuol dire parole al minuto."));
@@ -149,7 +152,7 @@ function colora(box, r) {
 const conDito = () => S.imp.scrive !== "tasti";
 let ridisegna = null;
 const cambiaScrittura = () => bott(conDito() ? "Preferisco la tastiera" : "Preferisco scrivere col dito", "largo cambia-modo", () => { S.imp.scrive = conDito() ? "tasti" : "dito"; salva(); ridisegna?.(); });
-const tratteggia = (c, tratti, k, spesso) => { c.lineCap = c.lineJoin = "round"; c.lineWidth = spesso; c.strokeStyle = "#fff"; for (const t of tratti) { c.beginPath(); t.forEach(([x, y], i) => i ? c.lineTo(x * k, y * k) : c.moveTo(x * k, y * k)); if (t.length === 1) c.lineTo(t[0][0] * k + 0.1, t[0][1] * k); c.stroke(); } };
+const tratteggia = (c, tratti, k, spesso) => { c.lineCap = c.lineJoin = "round"; c.lineWidth = spesso; c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--bianco"); for (const t of tratti) { c.beginPath(); t.forEach(([x, y], i) => i ? c.lineTo(x * k, y * k) : c.moveTo(x * k, y * k)); if (t.length === 1) c.lineTo(t[0][0] * k + 0.1, t[0][1] * k); c.stroke(); } };
 // Il foglio: una lettera alla volta. Quando il dito resta sollevato per l'attesa scelta, la lettera è finita;
 // se sembra a metà (una F senza trattini, una A senza traversa) si aspetta di più.
 function lavagna({ammessi, noti, scritta}) {
@@ -187,7 +190,7 @@ function disegnaCaselle(riga, {n, qui, esiti, testo, corso}) {
 const titoloSerie = (s, k, serie, giuste, tot) => `${s?.nome ?? (s?.parola ? "Una parola" : serie ? `Serie ${k + 1} di ${serie}` : `Serie ${k + 1}`)}${tot ? ` · giuste ${giuste} su ${tot}` : ""}`;
 function esercizio(box, {gruppi, tutti, serie, fine}) {
   let k = -1, s = null, gruppo = [], esiti = [], qui = 0, stato = "fermo", giuste = 0, tot = 0, giro = 0, vuoti = 0, foglio = null, soloDaSe = false, ultimiTratti = null; const daRivedere = [];
-  const conta = el("p", "conta", serie ? `${serie} serie: senti, poi rispondi` : "Senti, poi rispondi"), riga = el("div", "caselle"), msg = el("div", "responso"), area = el("div", "area"), modi = el("div", "modi");
+  const conta = el("p", "conta", serie ? `${serie} serie: senti, poi rispondi` : "Senti, poi rispondi"), riga = el("div", "caselle"), msg = avvisa(el("div", "responso")), area = el("div", "area"), modi = el("div", "modi");
   const via = bott("▶ Comincia", "principale", () => stato === "fermo" ? prossimaSerie() : stato === "sbagliata" ? avanti() : stato === "chiesta" ? (vuoti = 0, chiedi()) : null), salta = bott("Non la so", "", () => rispondi(null)), mia = bott("", "mia", () => eraGiusta());
   const gen = generazione, vivo = g => g === giro && gen === generazione;
   const modo = () => S.imp.scrive, ora = () => gruppo[qui], uguale = (a, b) => a === b || (modo() === "dito" && stessaForma(a, b));
@@ -206,7 +209,7 @@ function esercizio(box, {gruppi, tutti, serie, fine}) {
   const rispondi = car => {
     if (stato !== "chiesta") return; giro++; zitto(); const q = ora(), ok = car !== null && uguale(car, q); tot++; giuste += ok; esiti[qui] = ok; conta20("car", q, ok); if (!ok && car) S.scambi.car[q] = canone(car); salva(); accendi(false); salta.hidden = true; conta.textContent = titoloSerie(s, k, serie, giuste, tot);
     if (ok) { stato = "giusta"; disegnaRiga(); dillo(el("b", "bene", "Giusto"), conSegni(q)); if (modo() === "voce") campanella(); dopo(modo() === "voce" ? 650 : 550, avanti); return; }
-    stato = "sbagliata"; daRivedere.push(q); disegnaRiga(); via.textContent = "Avanti"; via.className = "principale"; dillo(el("span", "", car === null ? "Era" : `${{dito: "Ho letto", voce: "Ho sentito", tasti: "Hai toccato"}[modo()]} ${canone(car)}. Era`), conSegni(q));
+    stato = "sbagliata"; daRivedere.push(q); disegnaRiga(); via.textContent = "Avanti"; via.className = "contorno"; dillo(el("span", "", car === null ? "Era" : `${{dito: "Ho letto", voce: "Ho sentito", tasti: "Hai toccato"}[modo()]} ${canone(car)}. Era`), conSegni(q));
     mia.hidden = car === null || modo() === "tasti"; mia.textContent = `${modo() === "dito" ? "Avevo scritto" : "Avevo detto"} ${canone(q)}`; const g = giro;
     if (modo() === "voce") { statoVoce("parla"); parla(`Era ${detta(q)}`, () => { if (vivo(g)) suona(q, {fine: t => { if (t && vivo(g)) dopo(700, () => { if (vivo(g)) avanti(); }); }}); }); } else dopo(250, () => { if (vivo(g)) suona(q); });
   };
@@ -244,7 +247,7 @@ function esercizio(box, {gruppi, tutti, serie, fine}) {
     if (modo() === "dito") { const l = ammessi.filter(c => LEGGIBILI.includes(c)); foglio = lavagna({ammessi: [...new Set([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", ...l])], noti: l, scritta: x => { if (stato !== "chiesta") return; ultimiTratti = x.tratti; const q = ora(); rispondi(stessaForma(x.car, q) ? q : x.car); }}); area.append(foglio.nodo); if (stato === "fermo") foglio.accendi(false); }
     if (modo() === "tasti") { const g = el("div", "tastiera"); g.style.gridTemplateColumns = `repeat(${ammessi.length <= 4 ? 2 : ammessi.length <= 12 ? 4 : 6},1fr)`; for (const c of [...ammessi].sort((a, b) => /\d/.test(a) - /\d/.test(b) || a.localeCompare(b))) g.append(bott(canone(c), "", () => rispondi(c))); area.append(g); }
     if (modo() === "voce") { const m = el("div", "microfono fermo"); m.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>'; m.append(scritta); scritta.textContent = stato === "fermo" ? "Tocca «Comincia»" : "Tocca «Avanti»";
-      area.append(m, el("p", "nomi-radio", ammessi.slice(-8).map(c => `${c} ${RADIO[c]}`).join(" · ")), el("p", "nota", capisce() ? "Anche «effe» o «Firenze». Comandi: «ripeti», «non lo so», «basta». Serve internet." : "Qui la voce non si può riconoscere, o manca internet: di' la lettera, poi ti dico qual era.")); }
+      area.append(m, el("p", "nomi-radio", ammessi.slice(-8).map(c => `${c} ${RADIO[c]}`).join(" · ")), el("p", "nota", capisce() ? "Anche «effe» o «Firenze». Comandi: «ripeti», «non lo so», «basta». La voce la riconosce il telefono, via internet; l'app non la conserva." : "Qui la voce non si può riconoscere, o manca internet: di' la lettera, poi ti dico qual era.")); }
   };
   mia.hidden = salta.hidden = true; disegnaRiga(); disegnaArea(); dillo("Tocca «Comincia» e ascolta.");
   metti(box, conta, riga, msg, area, el("div", "comandi", via, salta, mia), modi);
@@ -260,7 +263,7 @@ const serieDi = (tutte, nuove, st) => ({g: cinque(tutte, nuove, st)}), parola = 
 // Un pulsante che suona finché lo tieni giù: col dito, con il mouse o con la barra spaziatrice.
 let tastoAttivo = null;
 function manipolatore({giu, su}) {
-  const b = el("button", "tasto", "Tasto", el("small", "", "tocco breve ", el("i", "p"), " tieni giù ", el("i", "l"))); b.type = "button"; b.setAttribute("aria-label", "Tasto Morse: tieni premuto per trasmettere"); let premuto = false, dito = null, osc = null, gn = null;
+  const b = el("button", "tasto", "Tasto", el("span", "nascosto", " Morse: tieni premuto per trasmettere,"), el("small", "", "tocco breve ", el("i", "p"), " tieni giù ", el("i", "l"))); b.type = "button"; let premuto = false, dito = null, osc = null, gn = null;
   const premi = () => { if (premuto) return; if (inCorso) zitto(); const c = contesto(); premuto = true; giu?.(); b.classList.add("giu"); if (!osc) { osc = c.createOscillator(); gn = c.createGain(); gn.gain.value = 0; osc.connect(gn); gn.connect(c.destination); osc.start(); } osc.frequency.value = S.imp.tono; gn.gain.setTargetAtTime(S.imp.volume, c.currentTime, 0.003); };
   const lascia = () => { if (!premuto) return; premuto = false; b.classList.remove("giu"); gn.gain.setTargetAtTime(0, ctx.currentTime, 0.003); su?.(); };
   b.addEventListener("pointerdown", e => { e.preventDefault(); if (dito !== null) return; dito = e.pointerId; try { b.setPointerCapture(dito); } catch { /* puntatore già rilasciato */ } premi(); });
@@ -279,7 +282,7 @@ addEventListener("keyup", e => { if (e.code === "Space" && tastoAttivo && !scriv
 // Conta il primo tentativo. gruppi(k): {g, parola?, it?, segni?} (segni: punti e linee già in vista). fine(percento, quanti, ritmo).
 function esTasto(box, {gruppi, serie, fine}) {
   let k = -1, s = null, gruppo = [], esiti = [], qui = 0, stato = "batti", giuste = 0, tot = 0, sbagliata = false, inVista = false, segni = [], da = 0, timer = null, punto = S.punto || 1200 / S.imp.ppmTasto; const daRivedere = [], corti = [], lunghi = [];
-  const conta = el("p", "conta"), riga = el("div", "caselle"), modello = el("div", "modello-lettera"), msg = el("div", "responso"), mia = el("div", "segni miei"), gen = generazione, vivo = () => gen === generazione;
+  const conta = el("p", "conta"), riga = el("div", "caselle"), modello = el("div", "modello-lettera"), msg = avvisa(el("div", "responso")), mia = el("div", "segni miei"), gen = generazione, vivo = () => gen === generazione;
   const codice = () => inMorse(gruppo[qui])[0].codice, dillo = (...x) => msg.replaceChildren(...x);
   const disegna = () => {
     conta.textContent = titoloSerie(s, k, serie, giuste, tot); disegnaCaselle(riga, {n: gruppo.length, qui, esiti, corso: true, testo: i => canone(gruppo[i])});
@@ -326,7 +329,7 @@ function esScrivi(box, {voci, fine, infinito, noti}) {
   const via = bott("▶ Comincia", "principale", () => v && !controllato ? suona(v.cw) : nuovo()), ok = bott("Controlla", "", () => controlla());
   const nuovo = () => {
     if (!infinito && i + 1 >= voci.length) { praticato(); salva(); fine(tot ? Math.round(100 * giuste / tot) : 0); return; }
-    v = infinito ? infinito() : voci[i + 1]; i++; controllato = false; inp.value = ""; esito.replaceChildren(); extra.replaceChildren(); via.textContent = "↻ Ripeti"; via.className = ""; ok.className = "principale"; ok.hidden = false;
+    v = infinito ? infinito() : voci[i + 1]; i++; controllato = false; inp.value = ""; esito.replaceChildren(); extra.replaceChildren(); via.textContent = "↻ Ripeti"; via.className = ""; ok.className = "contorno"; ok.hidden = false;
     conta.textContent = infinito ? `Esercizio ${i + 1}${tot ? ` · giuste ${Math.round(100 * giuste / tot)} %` : ""}` : `${i + 1} di ${voci.length}`; foglioAperto(true); if (!foglio) inp.focus({preventScroll: true}); suona(v.cw);
   };
   const controlla = () => {
@@ -335,7 +338,7 @@ function esScrivi(box, {voci, fine, infinito, noti}) {
     esito.append(el("small", "", r.percento === 100 ? "Tutto giusto." : `${r.percento} % giusto. Era:`), conSegni(v.cw));
     const li = elencoSigle(v.cw); if (v.it) extra.append(el("p", "", "Vuol dire: ", el("b", "", v.it), ".")); if (li) extra.append(li);
     extra.append(el("div", "comandi", ascolta(v.cw, "▶ Riascolta")));
-    ok.hidden = true; via.textContent = "Avanti"; via.className = "principale"; salva(); if (infinito) praticato();
+    ok.hidden = true; via.textContent = "Avanti"; via.className = "contorno"; salva(); if (infinito) praticato();
   };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); controllato ? nuovo() : controlla(); } });
   ok.hidden = true; foglioAperto(false); metti(box, conta, inp, foglio?.nodo, sottoFoglio, el("div", "comandi", via, ok), esito, extra, cambiaScrittura());
@@ -412,7 +415,7 @@ const VISTE = {
     const tutte = LEZIONI.every(x => fatta(x.n)), [n, k] = S.ultima, l = LEZIONI[n - 1], box = el("div", "");
     const grande = bott("", "avvia", () => tutte ? vai("allena") : vai("lezione", n, k)); grande.append(el("small", "", tutte ? "Le lezioni sono finite" : `Lezione ${n} di ${LEZIONI.length}`), el("b", "", tutte ? "Allenati" : [...l.nuovi].join(" ")), el("span", "", tutte ? "Ascolta e scrivi, finché vuoi" : k > 0 ? `Riprendi da «${PARTI[k]}»` : "Comincia")); metti(box, grande);
     const g = el("div", "quadri"), punto = v => el("i", v == null ? "" : v >= 90 ? "bene" : "meta");
-    for (const x of LEZIONI) { const c = S.corso[x.n], b = bott("", `quadro${x.n === n && !tutte ? " prossima" : ""}`, () => vai("lezione", x.n, x.n === n ? k : 0)); b.append(el("small", "", String(x.n)), el("b", "", [...x.nuovi].join(" ")), el("span", "due-punti", punto(c?.asc), punto(c?.scr))); b.setAttribute("aria-label", `Lezione ${x.n}: ${[...x.nuovi].join(" e ")}. Ascolto ${c?.asc ?? 0} %, scrittura ${c?.scr ?? 0} %`); g.append(b); }
+    for (const x of LEZIONI) { const c = S.corso[x.n], b = bott("", `quadro${x.n === n && !tutte ? " prossima" : ""}`, () => vai("lezione", x.n, x.n === n ? k : 0)); b.append(el("span", "nascosto", "Lezione "), el("small", "", String(x.n)), el("b", "", [...x.nuovi].join(" ")), el("span", "due-punti", punto(c?.asc), punto(c?.scr))); b.append(el("span", "nascosto", `, ascolto ${c?.asc ?? 0} %, scrittura ${c?.scr ?? 0} %`)); g.append(b); }
     metti(box, el("h2", "titoletto", "Le lezioni, due segni alla volta"), g, el("p", "nota legenda", "I due punti sono ascolto e scrittura: ", el("i", "bene"), " dal 90 %, ", el("i", "meta"), " da ripassare."),
       el("h2", "titoletto", "Quando vuoi"), riga("Ripasso", daRivedere().length ? `Quelle che sbagli di più: ${daRivedere().slice(0, 6).join(" ")}` : "Le lettere che sbagli di più, fra le altre", "ripasso"), riga("Allenamento libero", "Ascolta e scrivi con i segni che sai", "allena"), riga("Codice Q e sigle", "Due alla volta, con la spiegazione", "codici"), riga("Il QSO", "Un collegamento simulato, passo per passo", "qso"),
       el("div", "comandi tre", bott("Alfabeto", "", () => vai("alfabeto")), bott("Storie", "", () => vai("storie")), bott("Progressi", "", () => vai("progressi"))), el("p", "nota", `Versione ${VERSIONE}`));
@@ -447,7 +450,7 @@ const VISTE = {
     if (noti.length < 2) { metti(box, el("p", "grande-testo", "Qui torneranno le lettere che sbagli di più. Comincia dalla prima lezione.")); const p = passaggio(null, ["Lezione 1", () => vai("lezione", 1, 0, true)]); p.pronto(); return ["Ripasso", "", box, p]; }
     const sotto = passaggio(k > 0 ? [nomi[k - 1], () => va(k - 1)] : null, k < 2 ? [nomi[k + 1], () => va(k + 1)] : ["Lettere", () => va(0)]), dove = k === 2 ? "bat" : "car", ancora = d => { const p = peggiori(S[d], noti, 4); return p.length ? `Da ripassare ancora: ${p.join(" ")}.` : "Nessuna lettera ti dà più problemi."; };
     if (k === 0) {
-      const lista = (titolo, d, vuoto) => { const g = el("div", "deboli"); for (const c of peggiori(S[d], noti)) { const v = S[d][c], x = S.scambi[d][c], b = bott(conSegni(c), "", () => suona(`${c} ${c}`)); b.append(el("small", "", `${sbagliate(v)} ${sbagliate(v) === 1 ? "errore" : "errori"} su ${v.length}`), el("small", "", x && x !== c ? `scambi con ${x}` : "")); b.setAttribute("aria-label", `${c}: sbagliata ${sbagliate(v)} volte su ${v.length}${x && x !== c ? `, scambiata con ${x}` : ""}`); g.append(b); } metti(box, el("h2", "titoletto", titolo), g.children.length ? g : el("p", "nota", vuoto)); };
+      const lista = (titolo, d, vuoto) => { const g = el("div", "deboli"); for (const c of peggiori(S[d], noti)) { const v = S[d][c], x = S.scambi[d][c], b = bott(conSegni(c), "", () => suona(`${c} ${c}`)); b.append(el("small", "", `${sbagliate(v)} ${sbagliate(v) === 1 ? "errore" : "errori"} su ${v.length}`), el("small", "", x && x !== c ? `scambi con ${x}` : "")); g.append(b); } metti(box, el("h2", "titoletto", titolo), g.children.length ? g : el("p", "nota", vuoto)); };
       const prova = d => noti.some(c => S[d][c]?.length) ? "Nessuna, per ora." : "Non hai ancora fatto questi esercizi.";
       metti(box, el("p", "grande-testo", "Le lettere che sbagli di più. Nel ripasso tornano spesso, in mezzo alle altre.")); lista("A sentirle", "car", prova("car")); lista("A scriverle", "bat", prova("bat")); metti(box, el("p", "nota", "Contano gli ultimi venti tentativi. Tocca una lettera per sentirla.")); sotto.pronto();
     }
@@ -559,6 +562,7 @@ function partita(box, c) {
 // ---------- navigazione ----------
 let profondo = 0, daRicaricare = false;
 function disegna(st) {
+  rrLuci(S.imp.luci);
   generazione++; zitto(); spegniTasto(); svegliaSchermo(false); if ($("foglio").open) $("foglio").close(); $("suono").hidden = true; $("apri-suono").setAttribute("aria-expanded", false);
   if (daRicaricare && st.v === "home") { location.reload(); return; }
   profondo = st.d ?? 0; ridisegna = () => disegna(st); const v = VISTE[st.v] ? st.v : "home", [t, s, ...corpo] = VISTE[v](st.a ?? undefined, st.b ?? undefined);

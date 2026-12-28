@@ -3,6 +3,18 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.7.0 (28/12/2026): linee guida e lampi
+Il Presidente: «vai a vedere in internet le linee guida per dispositivi come la app che hai fatto. Di sera con le luci spente tutti quei lampi sono un poco fastidiosi».
+
+Linee guida confrontate: WCAG 2.2 (W3C), Core app quality (Android), Human Interface Guidelines (Apple), Dark theme (Material), modo notte degli strumenti di bordo (Raymarine, Garmin).
+
+- **Lampi (WCAG 2.3.1)**: il tasto premuto passava dal nero al bianco, molte volte al secondo, su circa 65.000 punti; la soglia per chi è fotosensibile è 21.824 e tre volte al secondo. **Era un difetto.** Ora si scurisce appena: `test/corso.test.mjs` lo controlla. Via anche il lampo del telefono al tocco, il pulsante rosso che andava e veniva negli esercizi e i tasti che si spegnevano a ogni risposta.
+- **Sera** (tasto in alto a destra: Automatico, Giorno, Sera): niente bianco, colori bruni e bassi. In automatico dalle 20 alle 7. Luminosità media dello schermo circa un terzo di prima.
+- **Giorno**: grigio scuro al posto del nero, bianco e colori smorzati; pulsanti rosso #c40000 (scritta bianca 6:1, prima 4:1).
+- **Bersagli** da toccare di almeno 48 punti. **Non solo il colore**: segno di spunta o croce nelle caselle, punto pieno o mezzo nelle lezioni. **Lettore di schermo**: titoli, nomi dei pulsanti, esiti letti da soli.
+- Cursori disegnati dall'app (quelli del telefono hanno la barra bianca), icona adatta ad Android, rotazione dello schermo permessa, avvertenza che la voce la riconosce il servizio del telefono.
+- Controllo automatico axe-core: nessun errore su sedici schermate, di giorno e di sera.
+
 ## Versione 0.6.0 (28/12/2026): toni e velocità reali, ripasso delle lettere più sbagliate
 Il Presidente: «quando schiaccio il bottone del mio tasto sia tra i toni effettivamente usati»; «quando faccio un ripasso di farmi ripassare tra le altre le lettere che sbaglio di più, sia a sentirle che a scriverle»; «la velocità e il tono devo poterla modificare, ma tu mi suggerirai quelle che si usano veramente».
 

@@ -125,7 +125,6 @@ div.casella.ora{border-color:var(--bianco)}
 .responso .bene{color:var(--verde);font-size:20px}
 .responso .riga-segni{margin:0}
 .area{transition:opacity .15s}
-.area.spenta{opacity:.35}
 .area.spenta button{pointer-events:none}
 .modi{display:flex;align-items:center;gap:6px;margin-top:14px}
 .modi span{color:var(--grigio);font-size:14px;margin-right:2px}
@@ -191,7 +190,6 @@ div.casella.ora{border-color:var(--bianco)}
 .segni.miei i{height:14px;border-radius:7px;background:var(--bianco)}
 .segni.miei .p{width:14px}.segni.miei .l{width:40px;transition:width .08s}
 .corpo .tasto{min-height:clamp(110px,calc(100dvh - 520px),210px);margin-top:8px}
-.area .lavagna.spenta{border-color:var(--linea)}
 .modi{margin-top:10px}
 .pannello .titoletto{flex-basis:100%}
 @media(max-width:350px){.suono-tasto{padding:4px 7px}.parti button{font-size:13px}.quadro b{font-size:16px}.passaggio button{font-size:15px;padding:6px 6px}.modello-lettera b{font-size:48px}}
@@ -219,3 +217,57 @@ div.casella.ora{border-color:var(--bianco)}
 button:disabled{opacity:.45}
 .pannello .cursore{margin:0 0 10px}
 .pannello .largo{margin:0 0 8px}
+
+/* 0.7.0: colori calmi, niente lampi, sera. Misure: WCAG 2.2 (lampi 2.3.1, contrasto 1.4.3), Android (48 punti, 4,5:1), Material (grigio scuro, colori smorzati) */
+:root{color-scheme:dark;--fondo:#121212;--pannello:#1d1d1d;--linea:#4a4a4a;--campo:#767676;--bianco:#e8e8e8;--grigio:#b5b5b5;--pieno:#c40000;--su-pieno:#fff;--verde:#7fd89a;--giallo:#e3b04b;--ok-fondo:#17301f;--no-fondo:#3a1414;--premuto:#2b2b2b;--spenta:#6a6a6a}
+:root[data-luci=sera]{--fondo:#070403;--pannello:#130c0a;--linea:#3d2a24;--campo:#7d5848;--bianco:#c4917b;--grigio:#a87b68;--rosso:#a11d12;--pieno:#5e120b;--su-pieno:#d3a08a;--verde:#9aa86c;--giallo:#c0924a;--ok-fondo:#171c0f;--no-fondo:#2b0c09;--premuto:#1f1411;--spenta:#6b4a3d}
+*{-webkit-tap-highlight-color:transparent}
+html,body{background:var(--fondo)}
+.titolo h1{font-size:20px;margin:0;line-height:1.1}
+.nascosto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-luci=sera] .logo{opacity:.5}
+.principale,.avvia{background:var(--pieno);border-color:var(--pieno);color:var(--su-pieno)}
+.contorno{border-color:var(--rosso)}
+input,select,textarea,.battuto{border-color:var(--campo)}
+input[type=range]{border:0}
+/* Il tasto premuto si accende appena: prima diventava bianco, anche dieci volte al secondo. */
+.tasto,.tasto.giu{border-color:var(--rosso);color:var(--bianco)}
+.tasto.giu{background:var(--premuto)}
+.tasto.giu small{color:var(--grigio)}
+.lavagna,.area .lavagna.spenta{border-color:var(--campo)}
+.tastiera button{transition:opacity .25s}
+.area.spenta .tastiera button{opacity:.7}
+.giusta{background:var(--ok-fondo)!important}.sbagliata{background:var(--no-fondo)!important}
+.giusta,.scelte button.giusta{border-color:var(--verde)!important}
+div.casella{position:relative}
+div.casella.giusta::after,div.casella.sbagliata::after{position:absolute;right:4px;top:1px;font-size:12px;font-weight:900;line-height:1.3}
+div.casella.giusta::after{content:"✓";color:var(--verde)}div.casella.sbagliata::after{content:"✗";color:var(--bianco)}
+.quadro.prossima{background:var(--no-fondo)}
+.esito .sbagliato,.esito .in-più{color:var(--su-pieno);background:var(--pieno)}
+.esito .mancante{color:var(--bianco);text-decoration-color:var(--rosso)}
+.cinque .errata b{color:var(--bianco)}
+.pannello .cursore .fascia{color:var(--giallo)}.pannello .cursore .fascia.reale{color:var(--verde)}
+.avanzamento i,.barretta,.lettere-stato .barretta{background:var(--linea)}
+/* Non solo il colore: pieno = fatto, mezzo = da ripassare, puntino = ancora niente. */
+.due-punti{align-items:center;min-height:10px}
+.due-punti i,.legenda i{width:5px;height:5px;margin:0 2.5px;background:var(--spenta)}
+.due-punti .bene,.legenda .bene{width:10px;height:10px;margin:0;background:var(--verde)}
+.due-punti .meta,.legenda .meta{width:10px;height:10px;margin:0;background:linear-gradient(90deg,var(--giallo) 50%,transparent 50%);border:1.5px solid var(--giallo)}
+/* Tutto quello che si tocca è alto almeno 48. */
+button,.bottone,.suono-tasto,.modi button,.parti button,.passaggio button,.comandi button,.storia summary,.altro summary,select,input{min-height:48px}
+.indietro{min-width:48px;min-height:48px}
+.cursore input{height:48px}
+.cw-testo .sig{min-height:0}
+.testata{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:5px}
+.pannello .cursore{margin:0 0 6px}
+.lavagna{height:clamp(140px,calc(100dvh - 482px),300px)}
+@media(max-height:670px){.a-parti .parti button,.a-parti .passaggio button{min-height:48px}.a-parti .parti{margin-bottom:4px}}
+@media(max-height:590px){.a-parti .lavagna{height:120px}}
+.avviso-testo{color:var(--bianco)}
+.passi-qso li>button{min-width:48px;min-height:48px}
+/* I cursori del telefono hanno la barra bianca anche con lo schermo scuro: qui è disegnata. */
+.cursore input[type=range]{-webkit-appearance:none;appearance:none;background:none;padding:0}
+.cursore input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--rosso) var(--q,50%),var(--linea) var(--q,50%))}
+.cursore input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--rosso) var(--q,50%),var(--linea) var(--q,50%))}
+.cursore input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--bianco);border:3px solid var(--rosso)}
+.cursore input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--bianco);border:3px solid var(--rosso)}
