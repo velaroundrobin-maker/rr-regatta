@@ -15,7 +15,7 @@ import {ESERCIZI, esercizioLibro, gruppi as gruppiLibro, canto} from "./manuale.
 import {leggi, stessaForma, esempio, LEGGIBILI} from "./scrittura.mjs";
 import {RADIO, NOME, capisce, ascolta as ascoltaVoce, smetti, parla, zittisci} from "./voce.mjs";
 
-const VERSIONE = "0.8.1", CHIAVE = "rr-corso-cw";
+const VERSIONE = "0.8.2", CHIAVE = "rr-corso-cw";
 const $ = id => document.getElementById(id);
 const el = (tag, cl, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; e.append(...figli.filter(f => f != null && f !== false)); return e; };
 const metti = (dove, ...figli) => dove.append(...figli.filter(f => f != null && f !== false));
@@ -26,7 +26,7 @@ const mischia = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).
 const dopo = (ms, f) => { const t = generazione, fai = () => { if (t !== generazione) return; if (document.hidden) document.addEventListener("visibilitychange", fai, {once: true}); else f(); }; setTimeout(fai, ms); };
 
 // ---------- memoria ----------
-const S = {imp: {ppm: 20, eff: 8, tono: 700, volume: 0.8, timbro: "pura", ppmTasto: 10, disturbo: 0, scrive: "dito", attesa: 1, fino: 0, luci: "auto"}, corso: {}, ultima: [1, 0], profilo: {call: "IU1XJQ", nome: "", qth: ""}, car: {}, bat: {}, scambi: {car: {}, bat: {}}, cod: {}, giorni: {}, mano: {}, libro: {}, foglio: 1, punto: 0, qso: 0, dati: 5};
+const S = {imp: {ppm: 20, eff: 8, tono: 700, volume: 0.8, timbro: "pura", ppmTasto: 10, disturbo: 0, scrive: "tasti", attesa: 1, fino: 0, luci: "auto"}, corso: {}, ultima: [1, 0], profilo: {call: "IU1XJQ", nome: "", qth: ""}, car: {}, bat: {}, scambi: {car: {}, bat: {}}, cod: {}, giorni: {}, mano: {}, libro: {}, foglio: 1, punto: 0, qso: 0, dati: 5};
 try {
   const s = JSON.parse(localStorage.getItem(CHIAVE) || "{}"); for (const k in s) S[k] = typeof S[k] === "object" && !Array.isArray(S[k]) ? {...S[k], ...s[k]} : s[k];
   if (s.dati !== undefined && s.dati < 3 || s.imp && s.dati === undefined) { if (S.imp.attesa === 0.8) S.imp.attesa = 1; if (S.imp.scrive === "tastiera") S.imp.scrive = "tasti"; }
@@ -39,6 +39,7 @@ try {
     S.ultima = [LEZIONI.find(l => !(S.corso[l.n]?.asc >= 90 && S.corso[l.n]?.scr >= 90))?.n ?? LEZIONI.length, 0]; S.imp.fino = 0;
   }
   S.dati = 5;
+  if (S.imp.scrive !== "voce") S.imp.scrive = "tasti";
   for (const k of ["ppm", "tono", "ppmTasto", "eff"]) S.imp[k] = nei(k, S.imp[k]); delete S.imp.tonoTasto; // come nelle radio, un tono solo: il tasto suona come quello che si ascolta
 } catch { /* memoria non leggibile: si parte da capo */ }
 let avvisato = false;
@@ -130,7 +131,7 @@ function pannelloSuono() {
   metti(box, el("h2", "titoletto", "Schermo"), schermo, el("p", "nota", "«Sera» usa colori scuri, senza bianco. Con «Automatico» si attiva dalle 20 alle 7."), el("h2", "titoletto", "Quando ascolti"), lett, curs("Volume, anche del tuo tasto", "volume", 0.1, 1, 0.05, " %", null, "A"),
     el("h2", "titoletto", "La nota, anche del tuo tasto"), toni, tono, timbri, el("p", "nota", "«Pura» è la nota che si sente in una radio. «Morbida» ha un suono più pieno. Scegli quella che ti affatica meno."),
     el("h2", "titoletto", "Quando scrivi in Morse"), reale("Velocità della tua mano", "ppmTasto", 1, " ppm", () => { S.punto = 0; }), consigliati,
-    el("details", "altro", el("summary", "", "Altre regolazioni"), eff, curs("Scrittura col dito: attesa dopo ogni lettera", "attesa", 0.4, 2, 0.1, " s"), el("div", "campi uno", el("label", "", "Disturbo in banda", dist))),
+    el("details", "altro", el("summary", "", "Altre regolazioni"), eff, el("div", "campi uno", el("label", "", "Disturbo in banda", dist))),
     el("div", "comandi", ascolta("ALBA", "▶ Prova"), bott("Fatto", "principale", () => apriSuono(false))), el("p", "nota", "«ppm» vuol dire parole al minuto."));
   tutti.forEach(l => l.agg());
 }
@@ -167,9 +168,8 @@ function colora(box, r) {
 }
 
 // ---------- scrivere col dito ----------
-const conDito = () => S.imp.scrive !== "tasti";
+const conDito = () => false; // REGOLA DEL PRESIDENTE (31/12/2026): niente scrittura a mano, la lettera si tocca (oppure si dice)
 let ridisegna = null;
-const cambiaScrittura = () => bott(conDito() ? "Preferisco la tastiera" : "Preferisco scrivere col dito", "largo cambia-modo", () => { S.imp.scrive = conDito() ? "tasti" : "dito"; salva(); ridisegna?.(); });
 const tratteggia = (c, tratti, k, spesso) => { c.lineCap = c.lineJoin = "round"; c.lineWidth = spesso; c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--bianco"); for (const t of tratti) { c.beginPath(); t.forEach(([x, y], i) => i ? c.lineTo(x * k, y * k) : c.moveTo(x * k, y * k)); if (t.length === 1) c.lineTo(t[0][0] * k + 0.1, t[0][1] * k); c.stroke(); } };
 // Il foglio: una lettera alla volta. Quando il dito resta sollevato per l'attesa scelta, la lettera è finita;
 // se sembra a metà (una F senza trattini, una A senza traversa) si aspetta di più.
@@ -197,7 +197,7 @@ function imparaMano(car, tratti) { if (!tratti?.length || ".,".includes(car)) re
 // Un esercizio solo, uguale dappertutto: senti un carattere, rispondi, sai subito se è giusto. Si risponde col dito, a voce o con i tasti.
 // gruppi(k): la serie k, {g: caratteri, parola?, it?}, oppure null quando è finito. tutti: i caratteri in gioco.
 // Quelli sbagliati tornano nella serie dopo. fine(percento, quanti).
-const MODI = {dito: "Dito", voce: "Voce", tasti: "Tasti"};
+const MODI = {tasti: "Tocco", voce: "Voce"};
 let blocco = null;
 const svegliaSchermo = async si => { try { if (si) blocco ??= await navigator.wakeLock?.request("screen"); else { await blocco?.release(); blocco = null; } } catch { blocco = null; } };
 // Le caselle della serie: quelle fatte con il loro esito, quella di adesso in evidenza.
@@ -359,7 +359,7 @@ function esScrivi(box, {voci, fine, infinito, noti}) {
     ok.hidden = true; via.textContent = "Avanti"; via.className = "contorno"; salva(); if (infinito) praticato();
   };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); controllato ? nuovo() : controlla(); } });
-  ok.hidden = true; foglioAperto(false); metti(box, conta, inp, foglio?.nodo, sottoFoglio, el("div", "comandi", via, ok), esito, extra, cambiaScrittura());
+  ok.hidden = true; foglioAperto(false); metti(box, conta, inp, foglio?.nodo, sottoFoglio, el("div", "comandi", via, ok), esito, extra);
 }
 // Scegli il significato (o il codice). voci: elementi del dizionario.
 function esSignificato(box, {voci, verso = "senti", fine, conto = true}) {
@@ -517,7 +517,7 @@ const VISTE = {
       metti(box, ta, el("div", "comandi", bott("▶ Ascolta", "principale", () => ta.value.trim() ? suona(ta.value) : avviso("Prima scrivi qualcosa.")), bott("■ Ferma", "", zitto)), sotto, el("p", "nota", "I segni di procedura si scrivono fra < >: <AR>, <SK>, <BT>."));
       return ["Il tuo testo in Morse", "Lo scrivi, lo vedi e lo ascolti", box];
     }
-    const e0 = esercizioLibro(S.foglio) ?? ESERCIZI[0]; metti(box, el("h2", "titoletto", "Dal manuale"), riga("Gli esercizi del manuale", `72 esercizi. Sei al numero ${e0.n}: ${e0.titolo}`, "libro"), riga("Scaldare la mano", "Dieci punti e dieci linee prima di cominciare", "allena", "scalda"), scegli(), el("h2", "titoletto", "Ascoltare"), riga("Ascolta e riconosci", "Un segno alla volta: dito, voce o tasti", "allena", "ascolta"), riga("Ascolta di seguito", "Gruppi, parole, sigle, nominativi, frasi", "allena", "seguito"),
+    const e0 = esercizioLibro(S.foglio) ?? ESERCIZI[0]; metti(box, el("h2", "titoletto", "Dal manuale"), riga("Gli esercizi del manuale", `72 esercizi. Sei al numero ${e0.n}: ${e0.titolo}`, "libro"), riga("Scaldare la mano", "Dieci punti e dieci linee prima di cominciare", "allena", "scalda"), scegli(), el("h2", "titoletto", "Ascoltare"), riga("Ascolta e riconosci", "Un segno alla volta: tocchi la lettera oppure la dici", "allena", "ascolta"), riga("Ascolta di seguito", "Gruppi, parole, sigle, nominativi, frasi", "allena", "seguito"),
       el("h2", "titoletto", "Scrivere"), riga("Scrivi in Morse", "Vedi la lettera e la batti", "allena", "scrivi"), riga("Tasto libero", "Batti quello che vuoi", "allena", "libero"), riga("Il tuo testo in Morse", "Lo scrivi e lo ascolti", "allena", "testo"));
     return ["Allenamento", "Dal manuale, oppure libero", box];
   },

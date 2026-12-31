@@ -3,6 +3,9 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.8.2 (31/12/2026): niente scrittura a mano
+Regola del Presidente: la lettera si tocca (oppure si dice); la scrittura col dito in stampatello è tolta da tutte le schermate. I moduli `scrittura.mjs` e `scrittura-pesi.mjs` restano nel deposito ma non sono più usati: da togliere alla prossima pulizia.
+
 ## Versione 0.8.1 (31/12/2026): testi riscritti
 Regola del Presidente: l'app andrà in giro, quindi testi seri. Frasi intere, che dicono subito di che cosa si parla; niente battute, niente paragoni non spiegati, niente dietro le quinte (come è fatta l'app, che cosa si è tolto dal libro).
 
