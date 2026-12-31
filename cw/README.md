@@ -3,6 +3,17 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.8.0 (31/12/2026): il corso sul manuale di Amorati
+Riferimento: Carlo Amorati I4ALU, Manuale di radiotelegrafia e di tecnica operativa. Dal libro si prendono metodo, ordine e fatti; testi riscritti, disegni rifatti, gruppi stampati non copiati.
+
+- Lezioni nell'ordine del manuale: AN RV CF DZ LS EI TM OJ KW XB YU GP QH 12 34 56 78 90 ?/. I progressi delle versioni prima si convertono lettera per lettera (`dati: 5`).
+- Esercizi del libro (`js/manuale.mjs`): 1-72 con i suoi numeri, le sue lettere e il suo ordine; i gruppi li compone l'app a ogni prova. Riscaldamento della mano prima di battere.
+- Letture (`js/letture.mjs`, disegni in `js/disegni.mjs`): per cominciare, come si studia, tasto, in aria, propagazione, bande, DX e diplomi, storia.
+- QSO simulato in due modi: breve, oppure con due chiacchiere (potenza, antenna, tempo).
+- Le lettere si vedono anche cantate, «ti-tà». Le dodici sigle Q indispensabili sono a parte.
+- Nota: 500, 600, 700, 800 Hz a portata di dito, 700 già impostato, regolazione fine da 300 a 1000, nota pura o morbida.
+- Presidente, 31/12: niente gare in tutta l'app (lo controlla una prova); tolto «Uno dopo l'altro»; niente roba inutile.
+
 ## Versione 0.7.0 (28/12/2026): linee guida e lampi
 Il Presidente: «vai a vedere in internet le linee guida per dispositivi come la app che hai fatto. Di sera con le luci spente tutti quei lampi sono un poco fastidiosi».
 

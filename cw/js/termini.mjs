@@ -3,18 +3,17 @@
 const Q = "Codice Q: non è l'abbreviazione di una frase, è un codice fisso di tre lettere, nato per la radio delle navi.";
 const D = [
   ["ANT", "Dall'inglese antenna.", "Antenna.", "Si dice quando si racconta la propria stazione.", "ANT", "antenna"],
-  ["ES", "Dalla telegrafia americana: era il segno della «&».", "E (congiunzione).", "Unisce due cose, al posto di «and».", "ANT ES TEST", "antenna e contest"],
-  ["EST", "Dal latino e dal francese est.", "È (verbo). Uso italiano: in Morse la È accentata di solito si evita.", "Fra italiani: «QTH EST ALBA».", "ANT EST IN SITO", "l'antenna è sul posto"],
-  ["TEST", "Abbreviazione di contest.", "Gara fra radioamatori.", "Chi chiama in gara trasmette «CQ TEST».", "TEST", "gara"],
+  ["ES", "Dalla telegrafia americana: era il segno della «&».", "E (congiunzione).", "Unisce due cose, al posto di «and».", "ANT ES RIG", "antenna e apparato"],
+  ["EST", "Dal latino e dal francese est.", "È (verbo). Uso italiano: in Morse la È accentata di solito si evita.", "Fra italiani: «QTH EST ALBA».", "WX EST FB", "il tempo è ottimo"],
   ["DE", "Dal francese de.", "Da, qui è.", "Sta fra due nominativi: prima chi chiami, poi DE, poi chi sei tu.", "DE", "qui è"],
   ["R", "Dall'inglese received.", "Ricevuto.", "Si mette all'inizio della risposta, solo se hai capito tutto.", "R", "ricevuto"],
-  ["RST", "Iniziali di readability, strength, tone.", "Rapporto sul segnale: comprensibilità da 1 a 5, forza da 1 a 9, nota da 1 a 9.", "Si dà a ogni collegamento. 599 è il massimo.", "RST 555", "il rapporto è 555"],
+  ["RST", "Iniziali di readability, strength, tone.", "Rapporto sul segnale: comprensibilità da 1 a 5, forza da 1 a 9, nota da 1 a 9.", "Si dà a ogni collegamento. 599 è il massimo.", "RST 579", "il rapporto è 579"],
   ["HR", "Dall'inglese here.", "Qui, da me.", "Introduce le notizie della tua parte.", "HR ANT", "qui l'antenna"],
   ["NIL", "Dal latino nihil, niente.", "Niente, non ho ricevuto nulla.", "Quando non hai capito o non hai altro da dire.", "NIL HR", "qui niente"],
   ["SRI", "Dall'inglese sorry.", "Mi dispiace, scusa.", "Prima di chiedere una ripetizione.", "SRI NIL", "scusa, non ho ricevuto"],
   ["HI", "Origine incerta: si ascolta come una risata.", "Risata.", "Di solito raddoppiata: HI HI.", "HI HI", "ah ah"],
-  ["UR", "Dall'inglese your, you are.", "Tuo, tu sei.", "Apre il rapporto: «UR RST…».", "UR RST 555", "il tuo rapporto è 555"],
-  ["TU", "Dall'inglese thank you.", "Grazie, in breve.", "Molto usato alla fine e nelle gare. Non è il «tu» italiano.", "TU", "grazie"],
+  ["UR", "Dall'inglese your, you are.", "Tuo, tu sei.", "Apre il rapporto: «UR RST…».", "UR RST 579", "il tuo rapporto è 579"],
+  ["TU", "Dall'inglese thank you.", "Grazie, in breve.", "Molto usato alla fine. Non è il «tu» italiano.", "TU", "grazie"],
   ["CU", "Dall'inglese see you, letto lettera per lettera.", "Ci risentiamo.", "Nei saluti.", "TU CU", "grazie, ci risentiamo"],
   ["CUL", "Dall'inglese see you later.", "A risentirci più tardi.", "Nei saluti, prima della chiusura.", "TU ES CUL", "grazie e a risentirci"],
   ["OM", "Dall'inglese old man, «vecchio mio».", "Radioamatore, caro amico.", "Si usa a qualunque età.", "TU OM", "grazie, amico"],
@@ -69,12 +68,13 @@ const D = [
   ["QRP", Q, "Diminuisci la potenza. Fra radioamatori: stazione a bassa potenza.", "In CW di solito 5 watt o meno.", "HR QRP 5W", "qui bassa potenza, 5 watt"],
   ["QRO", Q, "Aumenta la potenza. Fra radioamatori: stazione ad alta potenza.", "Il contrario di QRP.", "PSE QRO", "aumenta la potenza, per favore"],
   ["QRT", Q, "Smetto di trasmettere, chiudo la stazione.", "Quando spegni.", "HR QRT", "qui chiudo"],
+  ["QRU", Q, "Non ho altro da dirti.", "Nel codice vuol dire «non ho nulla per te». Si batte prima dei saluti, quando le notizie sono finite.", "QRU 73", "non ho altro, cordiali saluti"],
   ["QRV", Q, "Sono pronto.", "Con il punto interrogativo: sei pronto?", "QRV?", "sei pronto?"],
   ["QRX", Q, "Attendi, ti richiamo.", "Può seguire l'ora, oppure i minuti.", "PSE QRX", "attendi, per favore"],
   ["QRG", Q, "La frequenza esatta.", "Con il punto interrogativo: qual è la mia frequenza?", "QRG?", "qual è la frequenza?"],
-  ["QRA", Q, "Il nome della mia stazione è…", "Oggi si usa poco: basta il nominativo.", "QRA?", "come si chiama la tua stazione?"],
+  ["QRA", Q, "Il nome della mia stazione è…", "È il nominativo della stazione, e non il nome di chi è al tasto: molti lo confondono.", "QRA?", "come si chiama la tua stazione?"],
   ["QSK", Q, "Ti sento anche fra un mio segno e l'altro: puoi interrompermi.", "Si dice di chi può ascoltare mentre batte.", "QSK", "puoi interrompermi"],
-  ["5NN", "È 599 scritto in breve: la N, linea-punto, prende il posto del 9.", "Rapporto 599.", "Nelle gare e negli scambi veloci.", "UR 5NN", "il tuo rapporto è 599"],
+  ["5NN", "È 599 scritto in breve: la N, linea-punto, prende il posto del 9.", "Rapporto 599.", "Negli scambi veloci.", "UR 5NN", "il tuo rapporto è 599"],
   ["CPY", "Dall'inglese copy.", "Ricezione, ricevere.", "«FB CPY» vuol dire che hai capito tutto.", "FB CPY", "ricezione ottima"],
   ["SIG", "Dall'inglese signal.", "Segnale.", "Per commentare come arriva l'altro.", "FB SIG", "ottimo segnale"],
   ["CFM", "Dall'inglese confirm.", "Confermo.", "Dopo aver capito un dato importante.", "CFM QTH", "confermo la località"],
@@ -85,6 +85,21 @@ const D = [
   ["HH", "Segno di procedura: otto punti di seguito.", "Errore: ho sbagliato.", "Lo batti e riprendi dall'ultima parola giusta.", "QTH <HH> QTH ALBA", "sono a… errore, sono ad Alba"],
   ["HPE", "Dall'inglese hope.", "Spero.", "Nei saluti.", "HPE CUL", "spero di risentirti"],
   ["GL", "Dall'inglese good luck.", "Buona fortuna.", "Nei saluti.", "GL OM", "buona fortuna, amico"],
+  ["DR", "Dall'inglese dear.", "Caro.", "Davanti a OM o al nome.", "GM DR OM", "buongiorno, caro amico"],
+  ["NW", "Dall'inglese now.", "Adesso.", "Quando cambi argomento o stai per chiudere.", "NW 73", "adesso ti saluto"],
+  ["GB", "Dall'inglese goodbye.", "Addio, arrivederci.", "Nei saluti, vicino a 73.", "73 GB", "cordiali saluti, arrivederci"],
+  ["UP", "Parola inglese up.", "Più su: ascolto su una frequenza più alta.", "Lo dicono le stazioni rare, spesso con i kilohertz: UP 2. Serve anche per invitare qualcuno a spostarsi.", "UP 2", "ascolto due kilohertz più su"],
+  ["VIA", "Parola latina.", "Per mezzo di.", "Dice da dove passa la conferma.", "QSL VIA BURO", "la conferma passa dall'associazione"],
+  ["BURO", "Dall'inglese bureau, ufficio.", "Il servizio delle associazioni che smista le cartoline QSL.", "Dopo QSL VIA.", "QSL VIA BURO", "la conferma passa dall'associazione"],
+  ["CL", "Dall'inglese closing.", "Chiudo la stazione.", "Dopo SK, quando spegni la radio.", "<SK> CL", "fine, e spengo la radio"],
+  ["DIPOLE", "Parola inglese dipole.", "Dipolo: l'antenna più semplice, un filo alimentato al centro.", "Dopo ANT.", "", ""],
+  ["VERTICAL", "Parola inglese vertical.", "Antenna verticale.", "Dopo ANT.", "", ""],
+  ["LOOP", "Parola inglese loop.", "Antenna ad anello.", "Dopo ANT.", "", ""],
+  ["WIRE", "Parola inglese wire.", "Un filo teso, usato come antenna.", "Dopo ANT.", "", ""],
+  ["SUNNY", "Parola inglese sunny.", "C'è il sole.", "Dopo WX.", "", ""],
+  ["CLOUDY", "Parola inglese cloudy.", "È nuvoloso.", "Dopo WX.", "", ""],
+  ["RAIN", "Parola inglese rain.", "Piove.", "Dopo WX.", "", ""],
+  ["WINDY", "Parola inglese windy.", "C'è vento.", "Dopo WX.", "", ""],
   ["XYL", "Dall'inglese ex young lady.", "Moglie.", "Nelle chiacchiere fra amici.", "73 XYL", "saluti a tua moglie"],
   ["SWL", "Dall'inglese short wave listener.", "Radioascoltatore: ascolta e non trasmette.", "Chi impara il CW comincia da qui.", "SWL", "radioascoltatore"]
 ];
@@ -100,5 +115,7 @@ export const termine = parola => {
 export const PROCEDURA = ["AR", "BT", "KN", "SK", "BK", "AS", "HH"];
 export const inOnda = sigla => PROCEDURA.includes(sigla) ? `<${sigla}>` : sigla;
 
+// Le dodici voci del codice Q che il manuale di Amorati segna con l'asterisco: indispensabili per cominciare.
+export const DODICI = ["QRL", "QTH", "QSO", "QRZ", "QSL", "QRM", "QRN", "QSB", "QRS", "QRT", "QRU", "QRA"];
 // L'ordine in cui servono: prima quello che si sente in ogni QSO.
-export const PRIMA = ["CQ", "DE", "K", "QTH", "QSO", "RST", "NAME", "73", "TU", "TNX", "QRL", "QRZ", "QSL", "QRM", "QRN", "GM", "GA", "GE", "GN", "OM", "UR", "ES", "HW", "R", "PSE", "AGN", "QSB", "QRS", "QRQ", "BK", "AR", "BT", "SK", "KN", "AS", "QSY", "QRP", "QRO", "QRT", "QRV"];
+export const PRIMA = ["CQ", "DE", "K", "QTH", "QSO", "RST", "NAME", "73", "TU", "TNX", "QRL", "QRZ", "QSL", "QRM", "QRN", "GM", "GA", "GE", "GN", "OM", "UR", "ES", "HW", "R", "PSE", "AGN", "QSB", "QRS", "QRT", "QRU", "QRA", "QRQ", "BK", "AR", "BT", "SK", "KN", "AS", "QSY", "QRP", "QRO", "QRV"];

@@ -271,3 +271,27 @@ button,.bottone,.suono-tasto,.modi button,.parti button,.passaggio button,.coman
 .cursore input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--rosso) var(--q,50%),var(--linea) var(--q,50%))}
 .cursore input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--bianco);border:3px solid var(--rosso)}
 .cursore input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--bianco);border:3px solid var(--rosso)}
+
+/* 0.8.0: letture, disegni, bande */
+.mestiere p+p{margin-top:8px}
+.cornice{background:var(--pannello);border:1px solid var(--linea);border-radius:14px;padding:8px;margin:0 0 12px}
+.disegno{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.disegno text{fill:var(--bianco);font:600 13px system-ui,sans-serif}.disegno .su-terra{fill:var(--grigio)}
+.disegno path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.disegno .terra{fill:var(--linea);stroke:none}.disegno .strato{stroke:var(--campo);stroke-width:2}.disegno .assorbe{stroke:var(--giallo);stroke-width:2;stroke-dasharray:5 6}
+.disegno .onda{stroke:var(--verde);stroke-width:3}.disegno .spenta{stroke:var(--giallo);stroke-width:3;stroke-dasharray:8 6}.disegno .persa{stroke:var(--grigio);stroke-width:2.5;stroke-dasharray:2 7}
+.disegno .ombra{stroke:var(--fondo);stroke-width:7}.disegno .stazione{fill:var(--rosso);stroke:var(--bianco);stroke-width:1.5}
+.disegno .pezzo{fill:var(--grigio)}.disegno .leva{stroke:var(--grigio);stroke-width:7}.disegno .molla{stroke:var(--giallo);stroke-width:3}.disegno .filo{stroke:var(--campo);stroke-width:1.5}
+.banda{background:var(--pannello);border:1px solid var(--linea);border-radius:14px;padding:12px 14px;margin:0 0 8px}
+.banda.adesso{border:2px solid var(--verde)}
+.banda h3{margin:0;font-size:19px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.banda h3 small{font-size:13px;font-weight:700;color:var(--verde)}
+.banda .freq{margin:2px 0 0;font-size:15px;font-weight:600}
+.banda dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0;align-items:baseline}.banda dt{color:var(--grigio);font-size:14px;line-height:1.45}.banda dd{margin:0;font-size:15px;line-height:1.4}
+.banda .nota{margin:0}
+.chicca .nota{margin-top:6px}
+.storia summary,.altro summary{padding:8px 0;line-height:1.3}
+.canto{font-size:17px;font-weight:700;letter-spacing:.02em}
+.barre{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;height:84px;align-items:end;margin:6px 0 4px}.barre i{height:12%;border-radius:5px;background:var(--linea)}.barre .piena{background:var(--verde)}
+.modi + .cursore{margin-top:14px}
+.altro .campi + .campi{margin-top:12px}
+.altro .campi:last-child{padding-bottom:12px}

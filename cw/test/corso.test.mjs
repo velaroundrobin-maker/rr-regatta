@@ -2,15 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {LEZIONI, NOMI, FONTI, PAROLE, FRASI, caratteri, paroleDi} from "../js/lezioni.mjs";
 import {interpreta, sicura, RADIO, NOME} from "../js/voce.mjs";
-import {TERMINI, PRIMA, termine, inOnda} from "../js/termini.mjs";
+import {TERMINI, PRIMA, DODICI, termine, inOnda} from "../js/termini.mjs";
 import {inMorse, nonTrasmissibili, tempi, generaCw, applica, nuovoInterprete} from "../../radio/js/morse.mjs";
 import {CODICE_Q} from "../../radio/js/codici.mjs";
 import {valuta, canone, attaccato, trova} from "../js/testo.mjs";
-import {nuovoQso, corrispondente, leggiRst, PAESI} from "../js/qso.mjs";
+import {nuovoQso, corrispondente, leggiRst, PAESI, DA_CAPIRE} from "../js/qso.mjs";
+import {SCAFFALI, BANDE, mestiereDi, adesso, altezzaSole} from "../js/letture.mjs";
+import {cielo, tasto} from "../js/disegni.mjs";
+import {ESERCIZI, gruppi, canto} from "../js/manuale.mjs";
 import {segna, giroDi, scelte} from "../js/ripasso.mjs";
 import {errore, peggiori, pesata, serieRipasso} from "../js/deboli.mjs";
 import {VALORI, fascia, nei} from "../js/valori.mjs";
-import {giudica, leggiBattuto, leggiLettera} from "../js/mano.mjs";
+import {giudica, giudicaRiga, leggiBattuto, leggiLettera} from "../js/mano.mjs";
 
 test("REGOLA DEL PRESIDENTE: mai più di due segni nuovi per lezione; tutte le lettere e le cifre, nessuna ripetuta", () => {
   assert.equal(LEZIONI.length, 19); for (const l of LEZIONI) { assert.ok(l.nuovi.length <= 2, "lezione " + l.n); assert.equal(new Set(l.nuovi).size, l.nuovi.length); assert.equal(l.n, LEZIONI.indexOf(l) + 1); }
@@ -23,7 +26,7 @@ test("ogni lezione ha la sua pagina da leggere, il consiglio, la chicca e una pa
     assert.equal(l.storia.length, 3); assert.ok(l.storia[2].length >= 3); assert.equal(l.chicca.length, 2); assert.ok(l.consiglio.length > 30);
     const p = paroleDi(l.n), sa = new Set(caratteri(l.n)); assert.ok(l.n === 1 || p.length, "parole " + l.n); for (const x of p) { assert.ok([...x.cw].every(c => sa.has(c)), x.cw); assert.notEqual(x.cw, "SOS"); if (!PAROLE.includes(x.cw)) assert.ok(x.it, x.cw + " senza significato"); }
   }
-  assert.ok(FONTI.every(f => f.length === 3 && /^https?:\/\//.test(f[2])));
+  assert.ok(FONTI.every(f => f.length === 3 && /^https?:\/\/\S+$/.test(f[2]) || /Biblioteca Radio/.test(f[1])), "ogni fonte ha il suo indirizzo, o è un libro della Biblioteca");
 });
 test("sigle: un giro porta al massimo due sigle nuove; quelle sbagliate tornano, quelle sapute no", () => {
   const st = {}, t0 = 1e12; let g = giroDi(st, PRIMA, t0); assert.deepEqual(g, {nuove: ["CQ", "DE"], ripasso: []});
@@ -61,12 +64,12 @@ test("voce: nome della lettera, alfabeto radio, città, comandi, frasi intere", 
 });
 test("simulatore: ogni sigla che il corrispondente trasmette è nel corso", () => {
   const ok = new Set(TERMINI.map(t => t.sigla));
-  for (const ruolo of ["chiamo", "rispondo"]) {
-    const lui = {call: "IK2ABC", nome: "ANNA", qth: "MILANO", qthIt: "Milano", rst: "579"}, io = {call: "IU1XJQ", nome: "MARIO", qth: "ALBA"};
-    const q = nuovoQso({ruolo, io, lui, ora: 20}); const testi = []; let r = q.inizio(); if (r.messaggio) testi.push(r.messaggio.cw);
+  for (const tipo of ["breve", "lungo"]) for (const ruolo of ["chiamo", "rispondo"]) for (let volta = 0; volta < 12; volta++) {
+    const lui = {...corrispondente(), call: "IK2ABC", nome: "ANNA", qth: "MILANO", qthIt: "Milano", rst: "579"}, io = {call: "IU1XJQ", nome: "MARIO", qth: "ALBA"};
+    assert.ok(DA_CAPIRE[tipo].every(k => lui[k]), tipo); const q = nuovoQso({ruolo, tipo, io, lui, ora: 20}); const testi = []; let r = q.inizio(); if (r.messaggio) testi.push(r.messaggio.cw);
     for (let i = 0; i < 5 && !q.finito; i++) { const s = q.suggerimento(); testi.push(s.cw); r = q.rispondi(s.cw); assert.deepEqual(r.consigli, [], ruolo + " " + s.cw + " → " + r.consigli); if (r.messaggio) testi.push(r.messaggio.cw); }
-    assert.ok(q.finito, ruolo);
-    for (const p of testi.join(" ").split(" ")) assert.ok(ok.has(termine(p)?.sigla) || /^\d{3}$/.test(p) || ["IK2ABC", "IU1XJQ", "ANNA", "MILANO", "MARIO", "ALBA"].includes(p), p);
+    assert.ok(q.finito, tipo + " " + ruolo); for (const k of DA_CAPIRE[tipo]) assert.ok(testi.join(" ").includes(lui[k]), `${tipo}: ${k} si sente davvero`);
+    for (const p of testi.join(" ").split(" ")) assert.ok(ok.has(termine(p)?.sigla) || /^\d{1,3}W?$/.test(p) || ["IK2ABC", "IU1XJQ", "ANNA", "MILANO", "MARIO", "ALBA"].includes(p), p);
   }
 });
 test("simulatore: funziona battendo senza spazi e con un errore; chiede quello che manca; QRS, AGN, QTH?", () => {
@@ -123,7 +126,7 @@ test("REGOLA DEL PRESIDENTE: nel ripasso le lettere più sbagliate tornano più 
 });
 test("REGOLA DEL PRESIDENTE: velocità e tono modificabili, ma i valori consigliati sono quelli reali", () => {
   for (const k of ["ppm", "tono", "ppmTasto"]) { const v = VALORI[k]; assert.ok(fascia(k, v.consigliato).reale, k); for (let x = v.min; x <= v.max; x++) assert.ok(fascia(k, x).testo.length > 10); assert.equal(nei(k, 1e6), v.max); assert.equal(nei(k, 0), v.min); }
-  assert.ok(fascia("ppm", 18).reale && !fascia("ppm", 8).reale && !fascia("ppm", 40).reale); assert.ok(fascia("tono", 600).reale && !fascia("tono", 400).reale && !fascia("tono", 900).reale); assert.ok(fascia("ppmTasto", 12).reale && !fascia("ppmTasto", 28).reale);
+  assert.ok(fascia("ppm", 18).reale && !fascia("ppm", 8).reale && !fascia("ppm", 40).reale); for (const h of VALORI.tono.usati) assert.ok(fascia("tono", h).reale, h); assert.ok(fascia("tono", 600).reale && !fascia("tono", 400).reale && !fascia("tono", 900).reale); assert.ok(fascia("ppmTasto", 12).reale && !fascia("ppmTasto", 28).reale);
 });
 
 test("REGOLA DEL PRESIDENTE: niente lampi. Il tasto premuto resta sotto la soglia di WCAG 2.3.1; testi leggibili di giorno e di sera", async () => {
@@ -136,4 +139,71 @@ test("REGOLA DEL PRESIDENTE: niente lampi. Il tasto premuto resta sotto la sogli
     assert.ok(contrasto(t.campo, t.fondo) >= 3, "bordo dei campi");
   }
   assert.ok(L(sera.bianco) < 0.45 && L(sera.fondo) < 0.005, "di sera niente bianco"); assert.ok(!/\.tasto\.giu\{[^}]*background:(var\(--bianco\)|#fff)/.test(css));
+});
+
+test("letture: ogni lezione ha la sua pagina di mestiere, una sola; titoli diversi, testi brevi, niente cose superate", () => {
+  const voci = SCAFFALI.flatMap(s => s.voci), titoli = [...voci.map(v => v.t), ...LEZIONI.map(l => l.storia[1]), ...LEZIONI.map(l => l.chicca[0])];
+  assert.equal(new Set(titoli).size, titoli.length, "titoli ripetuti"); for (const l of LEZIONI) { assert.ok(mestiereDi(l.n), "lezione " + l.n); assert.equal(voci.filter(v => v.l === l.n).length, 1); }
+  for (const v of voci) { assert.ok(v.p.length >= 1 && v.p.every(x => x.length > 40), v.t); assert.ok(v.p.join(" ").length < 520, `${v.t}: ${v.p.join(" ").length}`); assert.ok(v.t === "Da dove vengono i consigli" || !/cassette|patente ordinaria|licenza|\blire\b|cinque minuti/i.test(v.p.join(" ")), v.t); }
+  // La voce è quella del manuale, le frasi no: niente virgolette inglesi, niente punti esclamativi doppi, puntini scritti bene.
+  for (const x of [...voci.flatMap(v => v.p), ...LEZIONI.flatMap(l => [l.consiglio, ...l.storia[2], l.chicca[1]])]) assert.ok(!/[“”]|!!|\.\.\.| - | — /.test(x), x.slice(0, 60));
+  assert.equal(new Set(SCAFFALI.map(s => s.id)).size, SCAFFALI.length);
+  // Le insegne della lezione 5 usano solo le lettere di quel giorno.
+  for (const w of ["CASA", "SCALA", "DANZA", "FARFALLA"]) assert.ok([...w].every(c => caratteri(5).includes(c)) && mestiereDi(5).p[1].includes(w), w);
+});
+test("REGOLA DEL PRESIDENTE (31/12): niente gare, da nessuna parte", () => {
+  const tutto = [...SCAFFALI.flatMap(s => [s.nome, s.sotto, ...s.voci.flatMap(v => [v.t, ...v.p])]), ...BANDE.flat(), ...LEZIONI.flatMap(l => [l.consiglio, ...l.storia[2], ...l.chicca]), ...FRASI.flat(), ...TERMINI.flatMap(t => [t.sigla, t.vuol, t.uso, t.es]), JSON.stringify(VALORI)].join(" ");
+  assert.ok(!/\bgar[ae]\b|\bcontest\b|\bTEST\b/i.test(tutto), tutto.match(/.{30}(\bgar[ae]\b|\bcontest\b|\bTEST\b).{20}/i)?.[0]);
+});
+test("lettere che si cantano: la sillaba forte è la linea", () => {
+  for (const [c, codice] of [["F", "..-."], ["D", "-.."], ["R", ".-."]]) assert.equal(inMorse(c)[0].codice, codice); assert.ok(caratteri(13).includes("R") && caratteri(13).includes("D"));
+});
+test("bande: segmenti dentro il piano IARU, consigli secondo il Sole", () => {
+  const piano = {80: [3500, 3570], 40: [7000, 7040], 30: [10100, 10130], 20: [14000, 14070], 17: [18068, 18095], 15: [21000, 21070], 12: [24890, 24915], 10: [28000, 28070]};
+  for (const [m, cw, lento] of BANDE) { if (m === 160) { assert.equal(cw, ""); continue; } const [a, b] = cw.split("–").map(x => +x.replace(".", "")); assert.deepEqual([a, b], piano[m], m + " metri"); if (lento) { const l = +lento.replace(".", ""); assert.ok(l > a && l < b); } }
+  assert.deepEqual(BANDE.filter(b => b[2]).map(b => b[0]), [80, 20, 15, 10]);
+  assert.ok(Math.abs(altezzaSole(new Date("2026-06-21T11:26Z")) - 69.4) < 0.5); assert.ok(Math.abs(altezzaSole(new Date("2026-12-21T11:22Z")) - 22.6) < 0.5);
+  assert.equal(adesso(new Date("2026-12-31T11:00Z"))[0], "giorno"); assert.equal(adesso(new Date("2026-12-31T22:00Z"))[0], "notte"); assert.equal(adesso(new Date("2026-12-31T16:00Z"))[0], "il Sole è basso");
+  for (let h = 0; h < 24 * 366; h += 5) { const [m, b, p] = adesso(new Date(Date.UTC(2027, 0, 1, h))); assert.ok(m && p && b.every(x => BANDE.some(y => y[0] === x))); }
+  for (const d of [cielo(0), cielo(1), tasto()]) assert.ok(/role="img" aria-label="[^"]{30,}"/.test(d) && !/NaN|undefined/.test(d));
+});
+test("QSO con due chiacchiere: chiede il tempo se non racconti nulla; PWR? si può chiedere", () => {
+  const lui = {...corrispondente(), call: "IK2ABC", nome: "ANNA", qth: "MILANO", qthIt: "Milano", rst: "579", pwr: "50W"}, io = {call: "IU1XJQ", nome: "MARIO", qth: "ALBA"}, q = nuovoQso({ruolo: "rispondo", tipo: "lungo", io, lui}); q.inizio();
+  q.rispondi("IK2ABC DE IU1XJQ K"); assert.match(q.rispondi("UR RST 599 NAME MARIO QTH ALBA IU1XJQ K").messaggio.cw, /PWR 50W/); assert.equal(q.fase, "notizie"); assert.match(q.rispondi("PWR?").messaggio.cw, /50W/); assert.match(q.rispondi("R TNX ANNA").messaggio.cw, /WX\?/); assert.match(q.rispondi("WX FB TEMP 12").messaggio.cw, /73/); assert.ok(q.rispondi("73 <SK>").fine);
+});
+
+test("REGOLA DEL PRESIDENTE: le lezioni e gli esercizi seguono il manuale di Amorati", () => {
+  assert.equal(caratteri(19).join(""), "ANRVCFDZLSEITMOJKWXBYUGPQH1234567890?/");
+  assert.equal(ESERCIZI.length, 41); ESERCIZI.forEach((e, i) => assert.equal(e.n, i + 1));
+  let prima = new Set(); for (const e of ESERCIZI.slice(0, 29)) { for (const c of prima) assert.ok(e.tutte.includes(c)); prima = new Set(e.tutte); } assert.equal(prima.size, 26);
+  // Le lettere arrivano nell'ordine delle lezioni: nessun esercizio chiede un segno prima della lezione che lo insegna.
+  const ordine = caratteri(18).join(""); for (const e of ESERCIZI.slice(0, 29)) assert.equal([...e.tutte].sort((a, b) => ordine.indexOf(a) - ordine.indexOf(b)).join(""), ordine.slice(0, e.tutte.length), "esercizio " + e.n);
+  for (const e of ESERCIZI) for (let v = 0; v < 30; v++) {
+    const g = gruppi(e.n); assert.equal(g.length, e.righe * 6); assert.ok(g.every(x => x.length === 5 && !/SOS/.test(x)), g.join(" "));
+    if (e.n < 30) assert.ok(g.every(x => [...x].every(c => e.tutte.includes(c)))); if (e.n > 29 && e.n < 37 || e.n === 41) assert.ok(g.every(x => /^([A-Z]{5}|\d{5})$/.test(x)), "lettere e numeri mai nello stesso gruppo");
+    if (e.nuove && e.n > 1) assert.ok(g.filter(x => [...e.nuove].some(c => x.includes(c))).length > 24, `${e.n}: la lettera nuova si sente poco`);
+  }
+  assert.notDeepEqual(gruppi(41), gruppi(41));
+});
+test("il canto TI-TÀ scritto nei testi è quello giusto", () => {
+  assert.equal(canto("-.-."), "tà-ti-tà-ti"); const c = x => canto(inMorse(x)[0].codice), l = n => LEZIONI[n - 1].consiglio;
+  for (const [n, cc] of [[1, "AN"], [3, "CF"], [11, "UY"], [13, "Q"]]) for (const x of cc) assert.ok(l(n).includes(`«${c(x)}»`), x); assert.ok(ESERCIZI[7].nota.includes(c("L")));
+  // Le sillabe di I4HNW: tante quanti i punti.
+  for (const [n, frase, x] of [[13, "ot-tan-ta-tré", "H"], [16, "cen-to-ven-ti-tré", "5"]]) { assert.ok(l(n).includes(frase)); assert.equal(frase.split("-").length, inMorse(x)[0].codice.length); }
+  // Le somiglianze raccontate nei consigli.
+  const k = x => inMorse(x)[0].codice; assert.ok(k("D").endsWith("..") && k("Z") === "-" + k("D")); assert.ok(k("X").slice(0, 3) === k("B").slice(0, 3)); assert.equal(k("J"), "." + k("O")); assert.equal(k("1"), k("J") + "-");
+});
+test("le dodici sigle Q del manuale ci sono tutte e vengono prima delle altre", () => {
+  assert.deepEqual([...DODICI].sort(), ["QRA", "QRL", "QRM", "QRN", "QRS", "QRT", "QRU", "QRZ", "QSB", "QSL", "QSO", "QTH"]); const q = PRIMA.filter(x => /^Q/.test(x)); assert.ok(q.slice(0, 12).every(x => DODICI.includes(x)), q.join(" "));
+});
+test("scaldare la mano: punti uguali, ultimi che scappano, linee corte", () => {
+  assert.ok(giudicaRiga(Array(10).fill(100)).bene); assert.match(giudicaRiga([110, 105, 108, 100, 95, 90, 80, 70, 60, 55]).consigli[0], /più corti dei primi/); assert.match(giudicaRiga([80, 82, 85, 90, 95, 100, 110, 120, 130, 140]).consigli[0], /più lunghi dei primi/);
+  assert.match(giudicaRiga([60, 140, 70, 150, 60, 140, 65, 150, 60, 80]).consigli[0], /Non sono tutti uguali/); assert.match(giudicaRiga(Array(10).fill(180), 100).consigli[0], /corte/); assert.ok(giudicaRiga(Array(10).fill(300), 100).bene);
+});
+
+test("REGOLA DEL PRESIDENTE (31/12): ogni frase si capisce da sola, anche da chi apre l'app per la prima volta", async () => {
+  const {readFileSync} = await import("node:fs"), leggi = f => readFileSync(new URL("../js/" + f, import.meta.url), "utf8"), tutto = ["app", "letture", "lezioni", "manuale", "termini", "mano", "qso"].map(x => leggi(x + ".mjs")).join("\n");
+  for (const no of [/non trasmette nulla per radio/, /\bgrafist/i, /aprire bocca/, /parentel[ae]:/i, /IN SITO/, /finché non fanno pace/, /ci lascia le penne/]) assert.ok(!no.test(tutto), String(no));
+  // Nei consigli delle lezioni e nelle note degli esercizi niente nominativi di persone che l'allievo non conosce.
+  for (const x of [...LEZIONI.map(l => l.consiglio), ...ESERCIZI.map(e => e.nota ?? "")]) assert.ok(!/\bI\d[A-Z]{2,3}\b/.test(x), x);
 });

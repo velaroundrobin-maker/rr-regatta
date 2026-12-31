@@ -57,3 +57,12 @@ export function leggiLettera(codice, segni, punto) {
   let nuovo = punto; if (ok) { const stime = [codice.includes(".") && med(di(".")), codice.includes("-") && med(di("-")) / 3].filter(Boolean); nuovo = 0.75 * punto + 0.25 * stime.reduce((a, b) => a + b, 0) / stime.length; }
   return {ok, battuto: ok ? codice : battuto, punto: nuovo};
 }
+
+// Scaldare la mano: una riga di punti o di linee. Dice se sono uguali, se gli ultimi scappano, se le linee sono lunghe tre punti.
+export function giudicaRiga(d, punto = 0) {
+  const media = a => a.reduce((x, y) => x + y, 0) / a.length, m = media(d), scarto = Math.sqrt(media(d.map(x => (x - m) ** 2))) / m, coda = media(d.slice(-3)) / media(d.slice(0, 3)), consigli = [];
+  if (coda < 0.78) consigli.push("Gli ultimi sono più corti dei primi: tieni lo stesso ritmo fino in fondo."); else if (coda > 1.28) consigli.push("Gli ultimi sono più lunghi dei primi: tieni lo stesso ritmo fino in fondo.");
+  else if (scarto > 0.22) consigli.push("Non sono tutti uguali: vai più piano.");
+  const linea = punto ? m / punto : 0; if (linea && linea < 2.3) consigli.push("Le linee sono corte: ognuna vale tre punti."); else if (linea > 4.2) consigli.push("Le linee sono troppo lunghe: lasciale un po' prima.");
+  return {media: m, scarto, coda, linea, bene: !consigli.length, consigli};
+}
