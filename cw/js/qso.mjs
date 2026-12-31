@@ -59,7 +59,7 @@ export function nuovoQso({ruolo = "rispondo", tipo = "breve", io, lui, ora = new
     suggerimento: () => suggerimenti[fase] ?? null,
     rispondi(testo) {
       const t = canone(testo), a = attaccato(testo);
-      if (!a) return esito(null, ["Non ho sentito nulla: riprova."]);
+      if (!a) return esito(null, ["Nessun messaggio ricevuto: riprova."]);
       // Richieste che valgono in ogni momento.
       if (/QRS/.test(a)) { velocita = Math.max(6, velocita - 3); return ultimo ? esito(ultimo, [`Hai chiesto QRS: rallenta a ${velocita} parole al minuto e ripete.`], {richiesta: "QRS"}) : esito(null, ["Non c'è ancora nessuno che trasmette."]); }
       if (/QRQ/.test(a)) { velocita = Math.min(35, velocita + 3); return ultimo ? esito(ultimo, [`Hai chiesto QRQ: accelera a ${velocita} parole al minuto e ripete.`], {richiesta: "QRQ"}) : esito(null, ["Non c'è ancora nessuno che trasmette."]); }
@@ -72,7 +72,7 @@ export function nuovoQso({ruolo = "rispondo", tipo = "breve", io, lui, ora = new
       const mio = trova(a, M), suo = trova(a, L), consigli = [];
       const nonCapisce = (cw, it, perche) => { errori++; return esito({cw, it}, [perche], {ripeti: true}); };
       if (fase === "cq") {
-        if (!/CQ/.test(a)) return esito(null, ["Nessuna risposta: per farti sentire da tutti comincia con CQ."], {ripeti: true});
+        if (!/CQ/.test(a)) return esito(null, ["Nessuna risposta: una chiamata generale comincia con CQ."], {ripeti: true});
         if (!mio) return nonCapisce(`QRZ? DE ${L} K`, "Chi mi chiama? Qui è " + L + ".", "Ha sentito la chiamata ma non il tuo nominativo: ripetilo dopo DE.");
         if (!/DE/.test(a)) consigli.push("Metti DE prima del tuo nominativo.");
         if (!/K$|KN$|AR$/.test(a)) consigli.push("Chiudi con K: dice che adesso ascolti.");

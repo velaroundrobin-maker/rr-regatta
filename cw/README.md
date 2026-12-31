@@ -3,6 +3,13 @@
 App a parte per imparare il CW a orecchio, gratuita, in italiano, senza internet dopo la prima apertura.
 Indirizzo: https://velaroundrobin-maker.github.io/rr-regatta/cw/
 
+## Versione 0.8.1 (31/12/2026): testi riscritti
+Regola del Presidente: l'app andrà in giro, quindi testi seri. Frasi intere, che dicono subito di che cosa si parla; niente battute, niente paragoni non spiegati, niente dietro le quinte (come è fatta l'app, che cosa si è tolto dal libro).
+
+- Riscritti da capo letture (67 voci), lezioni (consigli, storie, chicche), note degli esercizi, messaggi delle schermate.
+- In «Per cominciare» e nelle fonti la frase dettata dal Presidente: «Per questa applicazione ci siamo ispirati al famoso Manuale di radiotelegrafia di Carlo Amorati, che ha formato generazioni di telegrafisti.»
+- «In aria» diventa «Operare in radio». Una prova automatica controlla le frasi vietate.
+
 ## Versione 0.8.0 (31/12/2026): il corso sul manuale di Amorati
 Riferimento: Carlo Amorati I4ALU, Manuale di radiotelegrafia e di tecnica operativa. Dal libro si prendono metodo, ordine e fatti; testi riscritti, disegni rifatti, gruppi stampati non copiati.
 

@@ -101,8 +101,8 @@ test("ripasso: lo sbagliato torna dopo un minuto, il saputo dopo giorni sempre p
 });
 test("mano: riconosce il ritmo giusto, le linee corte e le lettere attaccate", () => {
   const seq = (t, linea = 3, fra = 3) => { const s = [], p = []; for (const l of inMorse(t).filter(x => !x.spazio)) [...l.codice].forEach((c, i, a) => { s.push(c === "." ? 100 : 100 * linea); p.push(i < a.length - 1 ? 100 : 100 * fra); }); return [t, s, p]; };
-  assert.match(giudica(...seq("CQ DE")).consigli[0], /Bel ritmo/); assert.equal(giudica(...seq("CQ DE")).ppm, 12);
-  assert.match(giudica(...seq("CQ DE", 1.8)).consigli[0], /corte/); assert.match(giudica(...seq("CQ DE", 3, 1.5)).consigli[0], /attaccate/); assert.equal(giudica("CQ", [1], []), null);
+  assert.match(giudica(...seq("CQ DE")).consigli[0], /Ritmo corretto/); assert.equal(giudica(...seq("CQ DE")).ppm, 12);
+  assert.match(giudica(...seq("CQ DE", 1.8)).consigli[0], /corte/); assert.match(giudica(...seq("CQ DE", 3, 1.5)).consigli[0], /troppo vicine/); assert.equal(giudica("CQ", [1], []), null);
 });
 
 test("tasto negli esercizi: la stessa lettera ripetuta si legge a ogni velocità, uno sbaglio resta uno sbaglio", () => {
@@ -144,7 +144,7 @@ test("REGOLA DEL PRESIDENTE: niente lampi. Il tasto premuto resta sotto la sogli
 test("letture: ogni lezione ha la sua pagina di mestiere, una sola; titoli diversi, testi brevi, niente cose superate", () => {
   const voci = SCAFFALI.flatMap(s => s.voci), titoli = [...voci.map(v => v.t), ...LEZIONI.map(l => l.storia[1]), ...LEZIONI.map(l => l.chicca[0])];
   assert.equal(new Set(titoli).size, titoli.length, "titoli ripetuti"); for (const l of LEZIONI) { assert.ok(mestiereDi(l.n), "lezione " + l.n); assert.equal(voci.filter(v => v.l === l.n).length, 1); }
-  for (const v of voci) { assert.ok(v.p.length >= 1 && v.p.every(x => x.length > 40), v.t); assert.ok(v.p.join(" ").length < 520, `${v.t}: ${v.p.join(" ").length}`); assert.ok(v.t === "Da dove vengono i consigli" || !/cassette|patente ordinaria|licenza|\blire\b|cinque minuti/i.test(v.p.join(" ")), v.t); }
+  for (const v of voci) { assert.ok(v.p.length >= 1 && v.p.every(x => x.length > 40), v.t); assert.ok(v.p.join(" ").length < 620, `${v.t}: ${v.p.join(" ").length}`); assert.ok(!/cassette|patente ordinaria|licenza|\blire\b|cinque minuti/i.test(v.p.join(" ")), v.t); }
   // La voce è quella del manuale, le frasi no: niente virgolette inglesi, niente punti esclamativi doppi, puntini scritti bene.
   for (const x of [...voci.flatMap(v => v.p), ...LEZIONI.flatMap(l => [l.consiglio, ...l.storia[2], l.chicca[1]])]) assert.ok(!/[“”]|!!|\.\.\.| - | — /.test(x), x.slice(0, 60));
   assert.equal(new Set(SCAFFALI.map(s => s.id)).size, SCAFFALI.length);
@@ -206,4 +206,13 @@ test("REGOLA DEL PRESIDENTE (31/12): ogni frase si capisce da sola, anche da chi
   for (const no of [/non trasmette nulla per radio/, /\bgrafist/i, /aprire bocca/, /parentel[ae]:/i, /IN SITO/, /finché non fanno pace/, /ci lascia le penne/]) assert.ok(!no.test(tutto), String(no));
   // Nei consigli delle lezioni e nelle note degli esercizi niente nominativi di persone che l'allievo non conosce.
   for (const x of [...LEZIONI.map(l => l.consiglio), ...ESERCIZI.map(e => e.nota ?? "")]) assert.ok(!/\bI\d[A-Z]{2,3}\b/.test(x), x);
+});
+
+test("REGOLA DEL PRESIDENTE (31/12, sera): testi seri, che non parlano di come è fatta l'app; la frase su Amorati è quella dettata da lui", async () => {
+  const {CREDITO} = await import("../js/letture.mjs");
+  assert.equal(CREDITO, "Per questa applicazione ci siamo ispirati al famoso «Manuale di radiotelegrafia» di Carlo Amorati, che ha formato generazioni di telegrafisti."); assert.equal(SCAFFALI[0].intro, CREDITO);
+  const {readFileSync} = await import("node:fs"), tutto = ["app", "letture", "lezioni", "manuale", "termini", "mano", "qso", "valori"].map(x => readFileSync(new URL(`../js/${x}.mjs`, import.meta.url), "utf8").split("\n").filter(r => !/^\s*\/\//.test(r)).join("\n")).join("\n");
+  for (const no of [/abbiamo lasciato fuori/, /prezzi in lire/, /non copiati/, /noi di Round Robin/, /Da dove vengono i consigli/, /si va a motore/, /\(HI\)/, /HI!/, /ti dico qual era/, /Sbagliato!/, /antipatic/, /bel divertimento/i, /che non fa male/, /neanche morto/]) assert.ok(!no.test(tutto), String(no));
+  // Nei testi da leggere niente punti esclamativi: sono spiegazioni, non battute.
+  for (const x of [...SCAFFALI.flatMap(s => s.voci.flatMap(v => v.p)), ...LEZIONI.flatMap(l => [l.consiglio, ...l.storia[2], l.chicca[1]]), ...ESERCIZI.map(e => e.nota ?? "")]) assert.ok(!/!/.test(x), x.slice(0, 70));
 });

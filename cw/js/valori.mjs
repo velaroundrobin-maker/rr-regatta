@@ -6,9 +6,9 @@
 // REGOLA DEL PRESIDENTE (31/12/2026): il tono è già impostato su quello che si usa di solito, con i toni reali a portata di dito (usati) e la regolazione fine per chi vuole.
 // fasce: [fino a, che cosa vuol dire, si usa davvero?]
 export const VALORI = {
-  ppm: {min: 5, max: 40, consigliato: 20, fasce: [[9, "Da principianti. Per imparare i suoni è troppo lenta: si contano punti e linee.", false], [14, "Da chi va piano. Per imparare i suoni è meglio almeno 15.", false], [25, "Reale: quasi tutti i collegamenti stanno fra 15 e 25.", true], [35, "Reale, ma da operatori esperti.", true], [99, "Da pochi esperti.", false]]},
-  tono: {min: 300, max: 1000, consigliato: 700, usati: [500, 600, 700, 800], fasce: [[390, "Molto grave: dal telefono si sente poco, servono le cuffie.", false], [490, "Grave: lo usano in pochi.", false], [800, "Reale: le radio escono di fabbrica su 600 o 700 Hz.", true], [9999, "Acuto: c'è chi lo usa, ma non è il più comune.", false]]},
-  ppmTasto: {min: 5, max: 30, consigliato: 10, fasce: [[9, "Reale per chi comincia.", true], [15, "Reale con un tasto verticale.", true], [25, "Con un tasto verticale ci arrivano in pochi.", false], [99, "Da manipolatore elettronico, non da tasto verticale.", false]]},
+  ppm: {min: 5, max: 40, consigliato: 20, fasce: [[9, "Velocità molto bassa: non è adatta a imparare i suoni, perché porta a contare punti e linee.", false], [14, "Velocità bassa: per imparare i suoni delle lettere conviene almeno 15.", false], [25, "Velocità reale: la maggior parte dei collegamenti avviene fra 15 e 25 parole al minuto.", true], [35, "Velocità reale, usata dagli operatori esperti.", true], [99, "Velocità usata da pochi operatori molto esperti.", false]]},
+  tono: {min: 300, max: 1000, consigliato: 700, usati: [500, 600, 700, 800], fasce: [[390, "Nota molto grave: con l'altoparlante del telefono si sente poco, servono le cuffie.", false], [490, "Nota grave, poco usata.", false], [800, "Nota reale: le radio sono regolate in fabbrica su 600 o 700 Hz.", true], [9999, "Nota acuta: è usata, ma meno delle altre.", false]]},
+  ppmTasto: {min: 5, max: 30, consigliato: 10, fasce: [[9, "Velocità adatta a chi comincia.", true], [15, "Velocità normale con un tasto verticale.", true], [25, "Velocità che pochi raggiungono con un tasto verticale.", false], [99, "Velocità da tasto elettronico, non da tasto verticale.", false]]},
   eff: {min: 4, max: 40, consigliato: 8}
 };
 export const fascia = (k, v) => { const f = VALORI[k]?.fasce?.find(x => v <= x[0]); return f ? {testo: f[1], reale: f[2]} : null; };

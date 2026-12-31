@@ -9,13 +9,13 @@ import {segna, giroDi, sapute, scelte, voce} from "./ripasso.mjs";
 import {giudica, giudicaRiga, leggiBattuto, leggiLettera, SOGLIA} from "./mano.mjs";
 import {errore, sbagliate, peggiori, pesata, serieRipasso} from "./deboli.mjs";
 import {VALORI, fascia, nei} from "./valori.mjs";
-import {SCAFFALI, BANDE, mestiereDi, adesso} from "./letture.mjs";
+import {SCAFFALI, BANDE, CREDITO, mestiereDi, adesso} from "./letture.mjs";
 import {cielo, tasto as disegnoTasto} from "./disegni.mjs";
 import {ESERCIZI, esercizioLibro, gruppi as gruppiLibro, canto} from "./manuale.mjs";
 import {leggi, stessaForma, esempio, LEGGIBILI} from "./scrittura.mjs";
 import {RADIO, NOME, capisce, ascolta as ascoltaVoce, smetti, parla, zittisci} from "./voce.mjs";
 
-const VERSIONE = "0.8.0", CHIAVE = "rr-corso-cw";
+const VERSIONE = "0.8.1", CHIAVE = "rr-corso-cw";
 const $ = id => document.getElementById(id);
 const el = (tag, cl, ...figli) => { const e = document.createElement(tag); if (cl) e.className = cl; e.append(...figli.filter(f => f != null && f !== false)); return e; };
 const metti = (dove, ...figli) => dove.append(...figli.filter(f => f != null && f !== false));
@@ -89,7 +89,7 @@ function suona(testo, {ppm = S.imp.ppm, eff = Math.min(S.imp.eff, ppm), mano = 0
   // Si comincia solo quando l'audio del telefono è davvero partito, altrimenti le prime lettere si perdono.
   const parti = () => {
     if (inCorso !== mio) return;
-    if (c.state !== "running") { if (performance.now() - chiesto > 3000) { zitto(); avviso("Il telefono tiene fermo l'audio: tocca di nuovo «Ripeti» o «Ascolta»."); return; } mio.t = setTimeout(parti, 40); return; }
+    if (c.state !== "running") { if (performance.now() - chiesto > 3000) { zitto(); avviso("L'audio del telefono non è partito: tocca di nuovo «Ripeti» o «Ascolta»."); return; } mio.t = setTimeout(parti, 40); return; }
     const p = pianifica(c, seq, c.currentTime + (tieniSveglio(c) ? 0.45 : 0.15), {f: i.tono, volume: i.volume * (i.disturbo ? 0.6 : 1), rampa: 0.006}); timbra(c, p.osc);
     let r = null, u = p.gn;
     if (i.disturbo) {
@@ -127,10 +127,10 @@ function pannelloSuono() {
   const scelta = (t, si, fai) => { const b = bott(t, si ? "attivo" : "", () => { fai(); salva(); rigaSuono(); tono.agg(); note(); suona("A"); }); b.setAttribute("aria-pressed", si); return b; };
   const note = () => { toni.replaceChildren(...VALORI.tono.usati.map(h => scelta(`${h} Hz`, i.tono === h, () => { i.tono = h; }))); timbri.replaceChildren(...[["pura", "Pura"], ["morbida", "Morbida"]].map(([k, t]) => scelta(t, (i.timbro ?? "pura") === k, () => { i.timbro = k; }))); }; note();
   const schermo = el("div", "modi"); const luci = () => { rrLuci(i.luci); schermo.replaceChildren(...[["auto", "Automatico"], ["giorno", "Giorno"], ["sera", "Sera"]].map(([k, t]) => { const b = bott(t, i.luci === k ? "attivo" : "", () => { i.luci = k; salva(); luci(); }); b.setAttribute("aria-pressed", i.luci === k); return b; })); }; luci();
-  metti(box, el("h2", "titoletto", "Schermo"), schermo, el("p", "nota", "«Sera» toglie il bianco e abbassa i colori. In automatico dalle 20 alle 7."), el("h2", "titoletto", "Quando ascolti"), lett, curs("Volume, anche del tuo tasto", "volume", 0.1, 1, 0.05, " %", null, "A"),
-    el("h2", "titoletto", "La nota, anche del tuo tasto"), toni, tono, timbri, el("p", "nota", "«Pura» è la nota della radio. «Morbida» ha un po' più di corpo: scegli quella che ti stanca meno."),
+  metti(box, el("h2", "titoletto", "Schermo"), schermo, el("p", "nota", "«Sera» usa colori scuri, senza bianco. Con «Automatico» si attiva dalle 20 alle 7."), el("h2", "titoletto", "Quando ascolti"), lett, curs("Volume, anche del tuo tasto", "volume", 0.1, 1, 0.05, " %", null, "A"),
+    el("h2", "titoletto", "La nota, anche del tuo tasto"), toni, tono, timbri, el("p", "nota", "«Pura» è la nota che si sente in una radio. «Morbida» ha un suono più pieno. Scegli quella che ti affatica meno."),
     el("h2", "titoletto", "Quando scrivi in Morse"), reale("Velocità della tua mano", "ppmTasto", 1, " ppm", () => { S.punto = 0; }), consigliati,
-    el("details", "altro", el("summary", "", "Altre regolazioni"), eff, curs("Dito: attesa dopo ogni lettera", "attesa", 0.4, 2, 0.1, " s"), el("div", "campi uno", el("label", "", "Disturbo in banda", dist))),
+    el("details", "altro", el("summary", "", "Altre regolazioni"), eff, curs("Scrittura col dito: attesa dopo ogni lettera", "attesa", 0.4, 2, 0.1, " s"), el("div", "campi uno", el("label", "", "Disturbo in banda", dist))),
     el("div", "comandi", ascolta("ALBA", "▶ Prova"), bott("Fatto", "principale", () => apriSuono(false))), el("p", "nota", "«ppm» vuol dire parole al minuto."));
   tutti.forEach(l => l.agg());
 }
@@ -242,7 +242,7 @@ function esercizio(box, {gruppi, tutti, serie, fine}) {
   const pausa = perche => { giro++; stato = "chiesta"; statoVoce("fermo"); dillo(perche); };
   const aspettaVoce = g => {
     if (soloDaSe || !capisce()) { // senza riconoscimento: dici la lettera, poi il telefono dice qual era
-      statoVoce("tocca"); dillo("Dilla ad alta voce: fra poco ti dico qual era."); dopo(2300, () => { if (!vivo(g) || stato !== "chiesta") return; const q = ora(); esiti[qui] = true; stato = "giusta"; disegnaRiga(); dillo(el("span", "", "Era"), conSegni(q)); statoVoce("parla"); parla(detta(q), () => { if (vivo(g)) suona(q, {fine: t => { if (t && vivo(g)) dopo(500, () => { if (vivo(g)) avanti(); }); }}); }); }); return;
+      statoVoce("tocca"); dillo("Dilla ad alta voce: fra poco l'app ti mostra qual era."); dopo(2300, () => { if (!vivo(g) || stato !== "chiesta") return; const q = ora(); esiti[qui] = true; stato = "giusta"; disegnaRiga(); dillo(el("span", "", "Era"), conSegni(q)); statoVoce("parla"); parla(detta(q), () => { if (vivo(g)) suona(q, {fine: t => { if (t && vivo(g)) dopo(500, () => { if (vivo(g)) avanti(); }); }}); }); }); return;
     }
     statoVoce("tocca"); dillo("Dilla come vuoi: «effe», «Foxtrot» o «Firenze».");
     ascoltaVoce(ammessi, x => {
@@ -250,11 +250,11 @@ function esercizio(box, {gruppi, tutti, serie, fine}) {
       if (x.car) { vuoti = 0; rispondi(x.car); return; }
       if (x.altro) { vuoti = 0; rispondi(x.altro); return; }
       if (x.comando === "passo") { rispondi(null); return; }
-      if (x.comando === "basta") { pausa("Mi fermo. Tocca «Ripeti» per riprendere."); return; }
+      if (x.comando === "basta") { pausa("Esercizio in pausa. Tocca «Ripeti» per riprendere."); return; }
       if (x.comando === "ripeti") { chiedi(); return; }
-      if (x.errore === "permesso") { soloDaSe = true; avviso("Il telefono non mi fa usare il microfono. Puoi permetterlo dalle impostazioni del sito; intanto la dici tu e io ti dico qual era.", 9000); aspettaVoce(g); return; }
-      if (x.errore) { soloDaSe = true; avviso("Il riconoscimento della voce non risponde: serve internet. Intanto la dici tu e io ti dico qual era.", 7000); aspettaVoce(g); return; }
-      if (++vuoti >= 4) { vuoti = 0; pausa("Non ti sento più: mi fermo. Tocca «Ripeti» per riprendere."); return; }
+      if (x.errore === "permesso") { soloDaSe = true; avviso("Il microfono non è autorizzato: puoi consentirlo nelle impostazioni del sito. Intanto di' la lettera ad alta voce: l'app ti mostra qual era.", 9000); aspettaVoce(g); return; }
+      if (x.errore) { soloDaSe = true; avviso("Il riconoscimento della voce richiede internet. Intanto di' la lettera ad alta voce: l'app ti mostra qual era.", 7000); aspettaVoce(g); return; }
+      if (++vuoti >= 4) { vuoti = 0; pausa("Nessuna risposta: esercizio in pausa. Tocca «Ripeti» per riprendere."); return; }
       if (vuoti % 2) aspettaVoce(g); else chiedi();
     });
   };
@@ -265,7 +265,7 @@ function esercizio(box, {gruppi, tutti, serie, fine}) {
     if (modo() === "dito") { const l = ammessi.filter(c => LEGGIBILI.includes(c)); foglio = lavagna({ammessi: [...new Set([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", ...l])], noti: l, scritta: x => { if (stato !== "chiesta") return; ultimiTratti = x.tratti; const q = ora(); rispondi(stessaForma(x.car, q) ? q : x.car); }}); area.append(foglio.nodo); if (stato === "fermo") foglio.accendi(false); }
     if (modo() === "tasti") { const g = el("div", "tastiera"); g.style.gridTemplateColumns = `repeat(${ammessi.length <= 4 ? 2 : ammessi.length <= 12 ? 4 : 6},1fr)`; for (const c of [...ammessi].sort((a, b) => /\d/.test(a) - /\d/.test(b) || a.localeCompare(b))) g.append(bott(canone(c), "", () => rispondi(c))); area.append(g); }
     if (modo() === "voce") { const m = el("div", "microfono fermo"); m.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg>'; m.append(scritta); scritta.textContent = stato === "fermo" ? "Tocca «Comincia»" : "Tocca «Avanti»";
-      area.append(m, el("p", "nomi-radio", ammessi.slice(-8).map(c => `${c} ${RADIO[c]}`).join(" · ")), el("p", "nota", capisce() ? "Vanno bene «effe», «Foxtrot» e «Firenze». Puoi dire anche «ripeti», «non lo so» e «basta». La voce la riconosce il telefono, via internet; l'app non la conserva." : "Il telefono non riconosce la voce, oppure manca internet. Di' lo stesso la lettera: poi ti dico qual era.")); }
+      area.append(m, el("p", "nomi-radio", ammessi.slice(-8).map(c => `${c} ${RADIO[c]}`).join(" · ")), el("p", "nota", capisce() ? "Puoi dire la lettera in tre modi: «effe», «Foxtrot» o «Firenze». Puoi dire anche «ripeti», «non lo so» e «basta». Il riconoscimento della voce è svolto dal telefono e richiede internet; l'app non registra nulla." : "Il riconoscimento della voce non è disponibile, oppure manca internet. Di' la lettera ad alta voce: l'app ti mostra qual era.")); }
   };
   mia.hidden = salta.hidden = true; disegnaRiga(); disegnaArea(); dillo("Tocca «Comincia» e ascolta.");
   metti(box, conta, riga, msg, area, el("div", "comandi", via, salta, mia), modi);
@@ -321,10 +321,10 @@ function esTasto(box, {gruppi, serie, fine}) {
     if (!vivo() || stato !== "batti" || !segni.length) return; const c = gruppo[qui], cod = codice(), r = leggiLettera(cod, segni, punto), primo = !sbagliata; segnaEsito(r.ok);
     if (r.ok) {
       const base = 1200 / S.imp.ppmTasto; S.punto = punto = Math.min(1.8 * base, Math.max(base / 1.8, r.punto)); [...cod].forEach((x, i) => (x === "." ? corti : lunghi).push(segni[i])); mia.replaceChildren(...[...cod].map(x => el("i", x === "." ? "p" : "l"))); segni = [];
-      stato = "giusta"; disegna(); dillo(el("b", "bene", primo ? "Giusto" : "Adesso sì")); timer = setTimeout(() => { if (vivo() && stato === "giusta") avanti(); }, 600); return;
+      stato = "giusta"; disegna(); dillo(el("b", "bene", primo ? "Giusto" : "Ora è giusto")); timer = setTimeout(() => { if (vivo() && stato === "giusta") avanti(); }, 600); return;
     }
     const letta = decodificaCodice(r.battuto), una = cod.length === 1 && r.battuto.length === 1; if (letta) S.scambi.bat[canone(c)] = canone(letta); salva(); segni = []; inVista = true; disegna();
-    dillo(una ? (cod === "." ? `Troppo lungo: per la ${c} basta un tocco.` : `Troppo corto: per la ${c} tieni giù finché il punto diventa una linea.`) : `Hai battuto ${letta ? canone(letta) : "un segno che non esiste"}. Guarda i segni di ${canone(c)} e riprova.`); suona(c);
+    dillo(una ? (cod === "." ? `Troppo lungo: per la ${c} basta un tocco.` : `Troppo corto: per la ${c} tieni premuto più a lungo, quanto tre punti.`) : `Hai battuto ${letta ? canone(letta) : "un segno che non esiste"}. Guarda i segni di ${canone(c)} e riprova.`); suona(c);
   };
   const tasto = manipolatore({
     giu: () => { clearTimeout(timer); if (stato === "parola") { stato = "batti"; prossimaSerie(); if (!s) return; } if (stato === "giusta") avanti(); if (stato !== "batti") return; if (!segni.length) mia.replaceChildren(); da = performance.now(); clearInterval(orologioTasto); orologioTasto = setInterval(vivi, 30); vivi(); },
@@ -406,7 +406,7 @@ const storiaNodo = st => el("div", "grande-testo", el("h2", "guida-titolo", st[1
 const vocePezzo = (genere, v) => el("div", "chicca mestiere", el("p", "genere", genere), el("h3", "", v.t), ...v.p.map(x => el("p", "", x)));
 const disegno = html => { const d = el("div", "cornice"); d.innerHTML = html; return d; };
 // Da alcune lezioni si va dritti alla lettura che le completa.
-const ALTRO = {10: ["Tutto sulla propagazione", "letture", "cielo"], 13: ["Le dodici sigle indispensabili", "codici"], 14: ["Gli esercizi sulle lettere simili", "libro", 37], 15: ["Le bande, una per una", "letture", "bande"], 16: ["Prova un collegamento", "qso"], 18: ["DX e diplomi", "letture", "lontano"]};
+const ALTRO = {10: ["Approfondisci: la propagazione", "letture", "cielo"], 13: ["Le dodici sigle indispensabili", "codici"], 14: ["Esercizi sui segni che si confondono", "libro", 37], 15: ["Le bande, una per una", "letture", "bande"], 16: ["Prova un collegamento", "qso"], 18: ["DX e diplomi", "letture", "lontano"]};
 const chiccaNodo = ch => el("div", "chicca", el("p", "genere", "Chicca"), el("h3", "", ch[0]), el("p", "", ch[1]));
 const riga = (titolo, sotto, v, a) => { const b = bott("", "voce-elenco", () => vai(v, a)); b.append(el("span", "scritta", el("b", "", titolo), el("small", "", sotto)), el("span", "freccia", "›")); return b; };
 // I caratteri incontrati fin qui, e quelli da ripassare: prima i più sbagliati, a sentirli o a scriverli.
@@ -441,7 +441,7 @@ const VISTE = {
     const g = el("div", "quadri"), punto = v => el("i", v == null ? "" : v >= 90 ? "bene" : "meta");
     for (const x of LEZIONI) { const c = S.corso[x.n], b = bott("", `quadro${x.n === n && !tutte ? " prossima" : ""}`, () => vai("lezione", x.n, x.n === n ? k : 0)); b.append(el("span", "nascosto", "Lezione "), el("small", "", String(x.n)), el("b", "", [...x.nuovi].join(" ")), el("span", "due-punti", punto(c?.asc), punto(c?.scr))); b.append(el("span", "nascosto", `, ascolto ${c?.asc ?? 0} %, scrittura ${c?.scr ?? 0} %`)); g.append(b); }
     metti(box, el("h2", "titoletto", "Le lezioni, due segni alla volta"), g, el("p", "nota legenda", "I due pallini: il primo è l'ascolto, il secondo la scrittura. ", el("i", "bene"), " dal 90 %, ", el("i", "meta"), " da ripassare."),
-      el("h2", "titoletto", "Quando vuoi"), riga("Ripasso", daRivedere().length ? `Quelle che sbagli di più: ${daRivedere().slice(0, 6).join(" ")}` : "Le lettere che sbagli di più", "ripasso"), riga("Allenamento", "Gli esercizi del manuale e quelli liberi", "allena"), riga("Codice Q e sigle", "Due alla volta, con la spiegazione", "codici"), riga("Il QSO", "Un collegamento di prova con l'app", "qso"), riga("Letture", "Consigli, propagazione, bande, storie", "letture"),
+      el("h2", "titoletto", "Esercizi e letture"), riga("Ripasso", daRivedere().length ? `Le più sbagliate: ${daRivedere().slice(0, 6).join(" ")}` : "Le lettere che sbagli più spesso", "ripasso"), riga("Allenamento", "Gli esercizi del manuale e quelli liberi", "allena"), riga("Codice Q e sigle", "Due alla volta, con la spiegazione", "codici"), riga("Il QSO", "Un collegamento di prova con l'app", "qso"), riga("Letture", "Consigli, propagazione, bande, storie", "letture"),
       el("div", "comandi", bott("Alfabeto", "", () => vai("alfabeto")), bott("Progressi", "", () => vai("progressi"))), el("p", "nota", `Versione ${VERSIONE}`));
     return ["Corso CW", "", box];
   },
@@ -450,20 +450,20 @@ const VISTE = {
     n = +n; k = Math.min(3, Math.max(0, +k || 0)); const l = LEZIONI[n - 1], st = corso(n), box = el("div", "corpo"), va = i => vai("lezione", n, i, true), altra = m => vai("lezione", m, 0, true); S.ultima = [n, k]; salva();
     const ultima = n === LEZIONI.length, oltre = ultima ? ["Codice Q", () => vai("codici", null, null, true)] : [`Lezione ${n + 1}`, () => altra(n + 1)];
     const sotto = passaggio(k > 0 ? [PARTI[k - 1], () => va(k - 1)] : n > 1 ? [`Lezione ${n - 1}`, () => altra(n - 1)] : null, k < 3 ? [PARTI[k + 1], () => va(k + 1)] : oltre), parti = righello(PARTI, k, [false, false, st.asc >= 90, st.scr >= 90], va);
-    if (k === 0) { metti(box, storiaNodo(l.storia), vocePezzo("Il mestiere", mestiereDi(n)), ALTRO[n] && bott(`${ALTRO[n][0]} ›`, "largo", () => vai(ALTRO[n][1], ALTRO[n][2]))); sotto.pronto(); }
+    if (k === 0) { metti(box, storiaNodo(l.storia), vocePezzo("Da sapere", mestiereDi(n)), ALTRO[n] && bott(`${ALTRO[n][0]} ›`, "largo", () => vai(ALTRO[n][1], ALTRO[n][2]))); sotto.pronto(); }
     if (k === 1) {
       const g = el("div", "coppia"); for (const c of l.nuovi) { const b = bott("", "carta-lettera", x => { [...g.children].forEach(y => y.classList.remove("suona")); x.classList.add("suona"); suona(`${c} ${c} ${c}`); }); b.append(conSegni(c), el("span", "canto", canto(inMorse(c)[0].codice)), el("small", "", RADIO[c])); g.append(b); }
-      metti(box, el("p", "grande-testo", "I due segni di oggi. Toccali: li senti tre volte. Poi cantali anche tu, ad alta voce."), g, el("p", "consiglio", l.consiglio)); sotto.pronto();
+      metti(box, el("p", "grande-testo", "I due segni di questa lezione. Tocca una lettera per ascoltarla tre volte, poi ripeti il suono ad alta voce."), g, el("p", "consiglio", l.consiglio)); sotto.pronto();
     }
     if (k === 2) {
       const d = serieLezione(n, n === 1 ? 3 : 4, S.car); esercizio(box, {...d, fine: (perc, quanti) => {
         // Senza riconoscimento della voce si controlla da soli: niente voto.
-        if (quanti) st.asc = Math.max(st.asc ?? 0, perc); salva(); box.replaceChildren(esitoNodo(quanti ? `Ascolto: ${perc} %` : "Ascolto finito", !quanti ? "Questa volta ti controllavi da solo, quindi non c'è voto. Adesso scrivili tu." : perc >= 90 ? "Bene! I segni nuovi li riconosci. Adesso tocca alla mano." : "Sotto il 90 % ci vuole un altro giro, adesso o domani a mente fresca. Se hai fretta vai avanti lo stesso: nel ripasso li ritrovi."), bott("Rifai l'ascolto", "largo", () => va(2))); sotto.pronto(); scrollTo(0, 0); }});
+        if (quanti) st.asc = Math.max(st.asc ?? 0, perc); salva(); box.replaceChildren(esitoNodo(quanti ? `Ascolto: ${perc} %` : "Ascolto finito", !quanti ? "In questa modalità le risposte non vengono valutate. Passa alla scrittura con il tasto." : perc >= 90 ? "Bene: riconosci i segni nuovi. Ora passa alla scrittura con il tasto." : "Sei sotto il 90 %: conviene ripetere l'ascolto, adesso o più tardi. Puoi anche proseguire: ritroverai questi segni nel ripasso."), bott("Rifai l'ascolto", "largo", () => va(2))); sotto.pronto(); scrollTo(0, 0); }});
     }
     if (k === 3) {
       const d = serieLezione(n, 3, S.bat); esTasto(box, {...d, fine: (perc, quanti, ritmo) => {
         st.scr = Math.max(st.scr ?? 0, perc); if (!ultima) S.ultima = [n + 1, 0]; salva(); const r = ritmo && ritmo.toFixed(1).replace(".", ",");
-        box.replaceChildren(esitoNodo(`Scrittura: ${perc} %`, st.asc == null ? "L'ascolto di questa lezione è ancora da fare." : bene(n) ? `Lezione superata! Di segni adesso ne sai ${caratteri(n).length}.` : `Ascolto ${st.asc} %. Dal 90 % in tutte e due le parti la lezione è superata.`, r && el("p", "nota", `La tua linea dura ${r} punti; quella giusta 3${ritmo < 2.3 ? ": tienila giù un po' di più" : ritmo > 4.2 ? ": lasciala un po' prima" : ", va bene"}.`)),
+        box.replaceChildren(esitoNodo(`Scrittura: ${perc} %`, st.asc == null ? "L'ascolto di questa lezione è ancora da fare." : bene(n) ? `Lezione superata. Ora conosci ${caratteri(n).length} segni.` : `Ascolto ${st.asc} %. La lezione è superata con almeno il 90 % sia nell'ascolto sia nella scrittura.`, r && el("p", "nota", `La tua linea dura in media ${r} punti; dovrebbe durarne 3${ritmo < 2.3 ? ": tienila premuta più a lungo" : ritmo > 4.2 ? ": rilasciala prima" : ": va bene"}.`)),
           el("div", "comandi", bott("Rifai l'ascolto", "", () => va(2)), bott("Rifai la scrittura", "", () => va(3))), chiccaNodo(l.chicca)); sotto.pronto(); scrollTo(0, 0); }});
     }
     return [`Lezione ${n}`, [...l.nuovi].join(" "), parti, box, sotto];
@@ -471,12 +471,12 @@ const VISTE = {
   // Il ripasso ha tre parti come le lezioni: quali sono, l'ascolto, la scrittura. Le due liste sono separate.
   ripasso(k = 0) {
     k = +k || 0; const noti = incontrati(), nomi = ["Lettere", "Ascolta", "Scrivi"], va = i => vai("ripasso", i, null, true), box = el("div", "corpo");
-    if (noti.length < 2) { metti(box, el("p", "grande-testo", "Qui torneranno le lettere che sbagli di più. Comincia dalla prima lezione.")); const p = passaggio(null, ["Lezione 1", () => vai("lezione", 1, 0, true)]); p.pronto(); return ["Ripasso", "", box, p]; }
-    const sotto = passaggio(k > 0 ? [nomi[k - 1], () => va(k - 1)] : null, k < 2 ? [nomi[k + 1], () => va(k + 1)] : ["Lettere", () => va(0)]), dove = k === 2 ? "bat" : "car", ancora = d => { const p = peggiori(S[d], noti, 4); return p.length ? `Da ripassare ancora: ${p.join(" ")}.` : "Nessuna lettera ti dà più problemi."; };
+    if (noti.length < 2) { metti(box, el("p", "grande-testo", "Qui troverai le lettere che sbagli più spesso. Comincia dalla prima lezione.")); const p = passaggio(null, ["Lezione 1", () => vai("lezione", 1, 0, true)]); p.pronto(); return ["Ripasso", "", box, p]; }
+    const sotto = passaggio(k > 0 ? [nomi[k - 1], () => va(k - 1)] : null, k < 2 ? [nomi[k + 1], () => va(k + 1)] : ["Lettere", () => va(0)]), dove = k === 2 ? "bat" : "car", ancora = d => { const p = peggiori(S[d], noti, 4); return p.length ? `Da ripassare ancora: ${p.join(" ")}.` : "Non ci sono lettere da ripassare."; };
     if (k === 0) {
       const lista = (titolo, d, vuoto) => { const g = el("div", "deboli"); for (const c of peggiori(S[d], noti)) { const v = S[d][c], x = S.scambi[d][c], b = bott(conSegni(c), "", () => suona(`${c} ${c}`)); b.append(el("small", "", `${sbagliate(v)} ${sbagliate(v) === 1 ? "errore" : "errori"} su ${v.length}`), el("small", "", x && x !== c ? `scambi con ${x}` : "")); g.append(b); } metti(box, el("h2", "titoletto", titolo), g.children.length ? g : el("p", "nota", vuoto)); };
       const prova = d => noti.some(c => S[d][c]?.length) ? "Nessuna, per ora." : "Non hai ancora fatto questi esercizi.";
-      metti(box, el("p", "grande-testo", "Le lettere che sbagli di più. Nel ripasso tornano spesso, in mezzo alle altre.")); lista("A sentirle", "car", prova("car")); lista("A scriverle", "bat", prova("bat")); metti(box, el("p", "nota", "Contano gli ultimi venti tentativi. Tocca una lettera per sentirla.")); sotto.pronto();
+      metti(box, el("p", "grande-testo", "Le lettere che sbagli più spesso. Nel ripasso compaiono più delle altre.")); lista("A sentirle", "car", prova("car")); lista("A scriverle", "bat", prova("bat")); metti(box, el("p", "nota", "Il conteggio riguarda gli ultimi venti tentativi. Tocca una lettera per ascoltarla.")); sotto.pronto();
     }
     const serie = {serie: 5, tutti: noti, gruppi: i => i < 5 ? {g: serieRipasso(S[dove], noti, S.scambi[dove])} : null}, finito = (nome, i, quanti, perc) => { box.replaceChildren(esitoNodo(quanti ? `${nome}: ${perc}\u00a0%` : `${nome}: finito`, ancora(dove)), bott(i === 1 ? "Ancora ascolto" : "Ancora scrittura", "largo", () => va(i))); sotto.pronto(); scrollTo(0, 0); };
     if (k === 1) esercizio(box, {...serie, fine: (p, q) => finito("Ascolto", 1, q, p)});
@@ -493,7 +493,7 @@ const VISTE = {
     if (che === "seguito") {
       const tipo = el("select"), es = el("div", ""); for (const [v, t] of [["gruppi", "Gruppi di cinque"], ["parole", "Parole"], ["sigle", "Sigle e codice Q"], ["frasi", "Frasi da QSO"], ["nominativi", "Nominativi"], ["numeri", "Numeri e rapporti"]]) { const o = el("option", "", t); o.value = v; tipo.append(o); } tipo.value = S.imp.tipo ?? "gruppi"; if (!tipo.value) tipo.value = "gruppi";
       const w = paroleFino(n); const parti = () => { zitto(); generazione++; S.imp.tipo = tipo.value; salva(); es.replaceChildren(); const sig = TERMINI.filter(t => t.es);
-        const fai = {gruppi: () => ({cw: cinque(noti).join("")}), parole: () => ({cw: w.length ? uno(w) : cinque(noti).join("")}), sigle: () => ({cw: inOnda(uno(sig).sigla)}), frasi: () => { const [cw, it] = uno(FRASI); return {cw, it}; }, nominativi: () => { const c = corrispondente(); return {cw: c.call, it: `un nominativo inventato, prefisso di ${c.qthIt}`}; }, numeri: () => Math.random() < 0.5 ? {cw: `${uno(["4", "5"])}${uno([..."3456789"])}9`, it: "un rapporto RST"} : {cw: Array.from({length: 4}, () => uno([..."0123456789"])).join("")}}[tipo.value];
+        const fai = {gruppi: () => ({cw: cinque(noti).join("")}), parole: () => ({cw: w.length ? uno(w) : cinque(noti).join("")}), sigle: () => ({cw: inOnda(uno(sig).sigla)}), frasi: () => { const [cw, it] = uno(FRASI); return {cw, it}; }, nominativi: () => { const c = corrispondente(); return {cw: c.call, it: `un nominativo di esempio, con il prefisso di ${c.qthIt}`}; }, numeri: () => Math.random() < 0.5 ? {cw: `${uno(["4", "5"])}${uno([..."3456789"])}9`, it: "un rapporto RST"} : {cw: Array.from({length: 4}, () => uno([..."0123456789"])).join("")}}[tipo.value];
         esScrivi(es, {infinito: fai, noti: ["gruppi", "parole"].includes(tipo.value) ? noti : undefined}); };
       tipo.addEventListener("change", parti); metti(box, el("div", "campi uno", el("label", "", "Che cosa ascolti", tipo)), es); parti(); return ["Ascolta di seguito", "Senti tutto intero, poi lo scrivi", box];
     }
@@ -504,9 +504,9 @@ const VISTE = {
       return ["Tasto libero", "", box];
     }
     if (che === "scalda") {
-      let d = [], da = 0, punto = 0, fase = 0; const testo = [["Dieci punti", "Corti, e tutti uguali. Senza correre."], ["Dieci linee", "Lunghe tre punti, e tutte uguali."]], tit = el("h2", "guida-titolo"), sotto = el("p", "grande-testo"), barre = el("div", "barre"), es = avvisa(el("div", "responso")), poi = el("div", "comandi");
+      let d = [], da = 0, punto = 0, fase = 0; const testo = [["Dieci punti", "Brevi e tutti uguali, senza fretta."], ["Dieci linee", "Ognuna lunga quanto tre punti, tutte uguali."]], tit = el("h2", "guida-titolo"), sotto = el("p", "grande-testo"), barre = el("div", "barre"), es = avvisa(el("div", "responso")), poi = el("div", "comandi");
       const parti = f => { fase = f; d = []; da = 0; if (!f) punto = 0; tit.textContent = testo[f][0]; sotto.textContent = testo[f][1]; barre.replaceChildren(...Array.from({length: 10}, () => el("i", ""))); es.replaceChildren(); poi.replaceChildren(); };
-      const fine = () => { const g = giudicaRiga(d, fase ? punto : 0); if (!fase) punto = g.media; es.replaceChildren(el("div", "", el("b", g.bene ? "bene" : "", g.bene ? "Regolari, così si fa." : g.consigli.join(" ")), fase === 1 && el("p", "nota", `La tua linea dura ${g.linea.toFixed(1).replace(".", ",")} punti; quella giusta 3.`))); poi.replaceChildren(bott("Rifai", "", () => parti(fase)), fase ? bott("Agli esercizi", "principale", () => vai("libro", S.foglio, 1)) : bott("Adesso le linee", "principale", () => parti(1))); praticato(); salva(); };
+      const fine = () => { const g = giudicaRiga(d, fase ? punto : 0); if (!fase) punto = g.media; es.replaceChildren(el("div", "", el("b", g.bene ? "bene" : "", g.bene ? "Regolari: va bene." : g.consigli.join(" ")), fase === 1 && el("p", "nota", `La tua linea dura in media ${g.linea.toFixed(1).replace(".", ",")} punti; dovrebbe durarne 3.`))); poi.replaceChildren(bott("Rifai", "", () => parti(fase)), fase ? bott("Agli esercizi", "principale", () => vai("libro", S.foglio, 1)) : bott("Adesso le linee", "principale", () => parti(1))); praticato(); salva(); };
       const m = manipolatore({giu: () => { if (d.length < 10) da = performance.now(); }, su: () => { if (!da || d.length >= 10) return; d.push(performance.now() - da); da = 0; const b = barre.children[d.length - 1], base = fase ? 3 * punto : d[0]; b.style.height = `${Math.min(100, Math.max(12, 50 * d.at(-1) / base))}%`; b.className = "piena"; if (d.length === 10) fine(); }});
       metti(box, tit, sotto, barre, es, m.nodo, poi); parti(0); return ["Scaldare la mano", "Prima di ogni seduta", box];
     }
@@ -517,7 +517,7 @@ const VISTE = {
       metti(box, ta, el("div", "comandi", bott("▶ Ascolta", "principale", () => ta.value.trim() ? suona(ta.value) : avviso("Prima scrivi qualcosa.")), bott("■ Ferma", "", zitto)), sotto, el("p", "nota", "I segni di procedura si scrivono fra < >: <AR>, <SK>, <BT>."));
       return ["Il tuo testo in Morse", "Lo scrivi, lo vedi e lo ascolti", box];
     }
-    const e0 = esercizioLibro(S.foglio) ?? ESERCIZI[0]; metti(box, el("h2", "titoletto", "Dal manuale"), riga("Gli esercizi del manuale", `Sono 72. Sei al ${e0.n}: ${e0.titolo}`, "libro"), riga("Scaldare la mano", "Dieci punti, dieci linee, e si parte", "allena", "scalda"), scegli(), el("h2", "titoletto", "Ascoltare"), riga("Ascolta e riconosci", "Un segno alla volta: dito, voce o tasti", "allena", "ascolta"), riga("Ascolta di seguito", "Gruppi, parole, sigle, nominativi, frasi", "allena", "seguito"),
+    const e0 = esercizioLibro(S.foglio) ?? ESERCIZI[0]; metti(box, el("h2", "titoletto", "Dal manuale"), riga("Gli esercizi del manuale", `72 esercizi. Sei al numero ${e0.n}: ${e0.titolo}`, "libro"), riga("Scaldare la mano", "Dieci punti e dieci linee prima di cominciare", "allena", "scalda"), scegli(), el("h2", "titoletto", "Ascoltare"), riga("Ascolta e riconosci", "Un segno alla volta: dito, voce o tasti", "allena", "ascolta"), riga("Ascolta di seguito", "Gruppi, parole, sigle, nominativi, frasi", "allena", "seguito"),
       el("h2", "titoletto", "Scrivere"), riga("Scrivi in Morse", "Vedi la lettera e la batti", "allena", "scrivi"), riga("Tasto libero", "Batti quello che vuoi", "allena", "libero"), riga("Il tuo testo in Morse", "Lo scrivi e lo ascolti", "allena", "testo"));
     return ["Allenamento", "Dal manuale, oppure libero", box];
   },
@@ -526,13 +526,13 @@ const VISTE = {
     const e = esercizioLibro(n), box = el("div", "corpo"), fatto = x => S.libro[x]?.asc >= 90 && S.libro[x]?.scr >= 90;
     if (!e) {
       const serve = x => LEZIONI.find(l => [...x.tutte].every(c => caratteri(l.n).includes(c)))?.n, gruppo = (nome, da, a) => { metti(box, el("h2", "titoletto", nome)); for (const x of ESERCIZI.filter(y => y.n >= da && y.n <= a)) { const b = riga(`${x.n === 41 ? "41–72" : x.n}. ${x.titolo}`, serve(x) <= 1 ? "Si comincia da qui" : `Dopo la lezione ${serve(x)}`, "libro", x.n); if (fatto(x.n)) b.lastChild.textContent = "✓"; metti(box, b); } };
-      metti(box, el("p", "grande-testo", "Gli esercizi di Amorati, con i suoi numeri e nel suo ordine. I gruppi cambiano ogni volta: un dettato sempre uguale si finisce per saperlo a memoria."));
-      gruppo("Una lettera alla volta", 1, 29); gruppo("Numeri e lettere straniere", 30, 32); gruppo("Tutto insieme", 33, 36); gruppo("Lettere e cifre simili", 37, 40); gruppo("I dettati", 41, 41); return ["Esercizi del libro", "72, come nel manuale", box];
+      metti(box, el("p", "grande-testo", "Gli esercizi del manuale di Amorati, nello stesso ordine. I gruppi di lettere cambiano a ogni esecuzione, perché un dettato sempre uguale si impara a memoria."));
+      gruppo("Una lettera alla volta", 1, 29); gruppo("Numeri e lettere straniere", 30, 32); gruppo("Tutto insieme", 33, 36); gruppo("Lettere e cifre simili", 37, 40); gruppo("I dettati", 41, 41); return ["Esercizi del manuale", "72 esercizi", box];
     }
     k = +k || 0; S.foglio = e.n; salva(); if (pagina?.n !== e.n) pagina = {n: e.n, g: gruppiLibro(e.n), riga: 0}; const va = i => vai("libro", e.n, i, true), altro = x => vai("libro", x, k, true), altraRiga = () => { if (++pagina.riga >= e.righe) pagina = null; va(k); };
     const sotto = passaggio(e.n > 1 ? [`Esercizio ${e.n - 1}`, () => altro(e.n - 1)] : null, e.n < ESERCIZI.length ? [`Esercizio ${e.n + 1}`, () => altro(e.n + 1)] : ["Tutti gli esercizi", () => vai("libro", null, null, true)]);
     const sei = pagina.g.slice(pagina.riga * 6, pagina.riga * 6 + 6).map(x => ({g: [...x]})), dove = k ? "scr" : "asc", dati = {serie: 6, tutti: [...e.tutte], gruppi: i => sei[i] ?? null};
-    const fine = (perc, quanti) => { const v = S.libro[e.n] ??= {}; if (quanti) v[dove] = Math.max(v[dove] ?? 0, perc); salva(); box.replaceChildren(esitoNodo(quanti ? `Riga ${pagina.riga + 1}: ${perc}\u00a0%` : `Riga ${pagina.riga + 1} finita`, perc >= 90 || !quanti ? "Bene. Quando ti pare facile, avanti." : "Ancora una riga di queste, che non fa male."), bott("Un'altra riga", "largo", altraRiga)); if (perc >= 90) sotto.pronto(); scrollTo(0, 0); };
+    const fine = (perc, quanti) => { const v = S.libro[e.n] ??= {}; if (quanti) v[dove] = Math.max(v[dove] ?? 0, perc); salva(); box.replaceChildren(esitoNodo(quanti ? `Riga ${pagina.riga + 1}: ${perc}\u00a0%` : `Riga ${pagina.riga + 1} finita`, perc >= 90 || !quanti ? "Bene. Quando ti riesce facile, passa all'esercizio successivo." : "Conviene ripetere ancora una riga di questo esercizio."), bott("Un'altra riga", "largo", altraRiga)); if (perc >= 90) sotto.pronto(); scrollTo(0, 0); };
     if (k) esTasto(box, {...dati, fine}); else esercizio(box, {...dati, fine}); if (e.nota) metti(box, el("p", "consiglio", e.nota));
     return [`${e.n === 41 ? "41–72" : `Esercizio ${e.n}`}`, e.titolo, righello(["Ascolta", "Batti"], k, [S.libro[e.n]?.asc >= 90, S.libro[e.n]?.scr >= 90], va), box, sotto];
   },
@@ -541,25 +541,26 @@ const VISTE = {
   // Gli scaffali: ognuno è un elenco di letture brevi. Le storie e le chicche delle lezioni si ritrovano qui.
   letture(id) {
     const box = el("div", ""), apri = v => el("details", "storia", el("summary", "", v.t), ...v.p.map(x => el("p", "", x))), di = g => LEZIONI.filter(l => l.storia[0] === g).map(({storia: s}) => ({t: s[1], p: s[2]}));
-    const tutti = [...SCAFFALI.map(s => s.id === "storia" ? {...s, voci: [...di("Storia"), ...s.voci]} : s), {id: "tecnica", nome: "Tecnica del CW", sotto: "Pause, cifre, velocità, rapporti", voci: di("Tecnica")}, {id: "chicche", nome: "Chicche", sotto: "Telefoni, boe, robot su Marte", voci: LEZIONI.map(({chicca: c}) => ({t: c[0], p: [c[1]]}))}];
+    const tutti = [...SCAFFALI.map(s => s.id === "storia" ? {...s, voci: [...di("Storia"), ...s.voci]} : s), {id: "tecnica", nome: "Tecnica del CW", sotto: "Segni, velocità, rapporto, nominativi", voci: di("Tecnica")}, {id: "chicche", nome: "Chicche", sotto: "Curiosità sul codice Morse", voci: LEZIONI.map(({chicca: c}) => ({t: c[0], p: [c[1]]}))}];
     const s = tutti.find(x => x.id === id);
-    if (!s) { metti(box, ...tutti.map(x => riga(x.nome, x.sotto, "letture", x.id))); return ["Letture", "Un minuto l'una, quando vuoi", box]; }
+    if (!s) { metti(box, ...tutti.map(x => riga(x.nome, x.sotto, "letture", x.id))); return ["Letture", "Testi brevi, da leggere quando vuoi", box]; }
     if (s.id === "tasto") metti(box, disegno(disegnoTasto()));
     if (s.id === "cielo") {
       const d = el("div", ""), b = [["Di giorno", 0], ["Di notte", 1]], quadro = k => d.replaceChildren(righello(b.map(x => x[0]), k, [], quadro), disegno(cielo(k))); quadro(adesso()[0] === "notte" ? 1 : 0); metti(box, d);
     }
     if (s.id === "bande") {
       const [momento, quali, perche] = adesso(), carta = ([m, cw, lento, giorno, notte, nota]) => { const c = el("div", quali.includes(m) ? "banda adesso" : "banda", el("h3", "", `${m} metri`, quali.includes(m) && el("small", "", "da provare adesso")), cw && el("p", "freq", `CW ${cw} kHz${lento ? `, lento a ${lento}` : ""}`)), dl = el("dl", ""); for (const [x, y] of [["Giorno", giorno], ["Notte", notte]]) dl.append(el("dt", "", x), el("dd", "", y)); c.append(dl, el("p", "nota", nota)); return c; };
-      metti(box, el("h2", "nascosto", "Che cosa provare adesso"), el("div", "chicca", el("p", "genere", "Adesso"), el("h3", "", momento === "il Sole è basso" ? "In Italia il Sole è basso" : `In Italia è ${momento}`), el("p", "", perche), el("p", "nota", "Di solito va così, ma la propagazione cambia ogni giorno: accendi la radio e senti.")), ...s.voci.map(apri), ...BANDE.map(carta), el("p", "nota", "Segmenti e punti di ritrovo del piano di banda IARU, Regione 1."));
+      metti(box, el("h2", "nascosto", "Che cosa provare adesso"), el("div", "chicca", el("p", "genere", "Adesso"), el("h3", "", momento === "il Sole è basso" ? "In Italia il Sole è basso" : `In Italia è ${momento}`), el("p", "", perche), el("p", "nota", "Sono indicazioni generali: la propagazione cambia ogni giorno e va verificata ascoltando.")), ...s.voci.map(apri), ...BANDE.map(carta), el("p", "nota", "Segmenti e frequenze di ritrovo secondo il piano di banda IARU, Regione 1."));
       return [s.nome, "Letture", box];
     }
+    if (s.intro) metti(box, el("p", "grande-testo", s.intro));
     metti(box, ...s.voci.map(apri)); if (s.id === "aria" || s.id === "lontano") metti(box, bott("Prova un collegamento ›", "largo", () => vai("qso"))); if (s.id === "cielo") metti(box, bott("Banda per banda ›", "largo", () => vai("letture", "bande")));
     return [s.nome, "Letture", box];
   },
   codici() {
     const box = el("div", ""), g = giroDi(S.cod, SIGLE), gruppo = (nome, quale, solo = () => true) => { const d = el("details", "storia", el("summary", "", nome)); for (const t of TERMINI.filter(t => t.gruppo === quale && solo(t))) { const b = bott("", "voce-elenco", () => spiega(t)); b.append(el("span", "scritta", el("b", "", t.sigla), el("small", "", t.vuol)), el("span", "freccia", voce(S.cod, t.sigla).s >= 3 ? "✓" : "›")); d.append(b); } return d; };
     const nomi = [...g.nuove, ...g.ripasso], grande = bott("", "avvia", () => { nuovoGiro(); vai("giro", 0); }); grande.append(el("small", "", g.nuove.length ? "Due sigle nuove" : "Da ripassare"), el("b", "", (g.nuove.length ? g.nuove : g.ripasso.slice(0, 2)).join(" ")), el("span", "", "Comincia"));
-    metti(box, nomi.length ? grande : el("p", "grande-testo", "Per oggi hai ripassato tutto: torna domani."), el("p", "nota", `Le sai ${sapute(S.cod, SIGLE)} su ${SIGLE.length}. Prima la spiegazione, poi le riconosci a orecchio e le scrivi in Morse.`), el("h2", "titoletto", "Cerca una sigla"), gruppo("Codice Q: le dodici indispensabili", "q", t => DODICI.includes(t.sigla)), gruppo("Codice Q: le altre", "q", t => !DODICI.includes(t.sigla)), gruppo("Sigle", "sigle"), gruppo("Segni di procedura", "proc"));
+    metti(box, nomi.length ? grande : el("p", "grande-testo", "Per oggi hai ripassato tutto: torna domani."), el("p", "nota", `Ne conosci ${sapute(S.cod, SIGLE)} su ${SIGLE.length}. Per ogni sigla: la spiegazione, il riconoscimento a orecchio e la scrittura in Morse.`), el("h2", "titoletto", "Cerca una sigla"), gruppo("Codice Q: le dodici indispensabili", "q", t => DODICI.includes(t.sigla)), gruppo("Codice Q: le altre", "q", t => !DODICI.includes(t.sigla)), gruppo("Sigle", "sigle"), gruppo("Segni di procedura", "proc"));
     return ["Codice Q e sigle", "Che cosa vogliono dire e come si usano", box];
   },
   // Un giro di sigle ha le stesse parti di una lezione: la spiegazione, l'ascolto, la scrittura.
@@ -567,32 +568,32 @@ const VISTE = {
     k = +k || 0; if (!giro) nuovoGiro(); const tutte = [...giro.nuove, ...giro.ripasso].map(termine), prime = (giro.nuove.length ? giro.nuove : giro.ripasso.slice(0, 2)).map(termine), nomi = ["Sigle", "Ascolta", "Scrivi"], va = i => vai("giro", i, null, true), box = el("div", "corpo"); if (!tutte.length) return VISTE.codici();
     const sotto = passaggio(k > 0 ? [nomi[k - 1], () => va(k - 1)] : null, k < 2 ? [nomi[k + 1], () => va(k + 1)] : ["Altre due", () => { nuovoGiro(); if (giro.nuove.length + giro.ripasso.length) va(0); else vai("codici", null, null, true); }]);
     if (k === 0) { for (const t of prime) metti(box, el("div", "scheda-sigla", el("h2", "", t.sigla), conSegni(inOnda(t.sigla)), descrizione(t), el("div", "comandi", ascolta(inOnda(t.sigla), "▶ La sigla"), t.es !== inOnda(t.sigla) && ascolta(t.es, "▶ L'esempio")))); sotto.pronto(); }
-    if (k === 1) esSignificato(box, {voci: mischia(tutte), fine: (p, g) => { box.replaceChildren(esitoNodo(`${g} su ${tutte.length}`, "Quelle sbagliate tornano subito, quelle giuste fra qualche giorno."), bott("Rifai l'ascolto", "largo", () => va(1))); sotto.pronto(); }});
-    if (k === 2) esTasto(box, {serie: prime.length, gruppi: i => prime[i] ? {g: PROCEDURA.includes(prime[i].sigla) ? [inOnda(prime[i].sigla)] : [...prime[i].sigla], parola: inOnda(prime[i].sigla), it: prime[i].vuol, segni: true, nome: `${i + 1} di ${prime.length}`} : null, fine: p => { box.replaceChildren(esitoNodo(`Scrittura: ${p} %`, "Le ritroverai nel QSO simulato."), bott("Rifai la scrittura", "largo", () => va(2))); sotto.pronto(); }});
+    if (k === 1) esSignificato(box, {voci: mischia(tutte), fine: (p, g) => { box.replaceChildren(esitoNodo(`${g} su ${tutte.length}`, "Le sigle sbagliate vengono riproposte subito, quelle giuste dopo qualche giorno."), bott("Rifai l'ascolto", "largo", () => va(1))); sotto.pronto(); }});
+    if (k === 2) esTasto(box, {serie: prime.length, gruppi: i => prime[i] ? {g: PROCEDURA.includes(prime[i].sigla) ? [inOnda(prime[i].sigla)] : [...prime[i].sigla], parola: inOnda(prime[i].sigla), it: prime[i].vuol, segni: true, nome: `${i + 1} di ${prime.length}`} : null, fine: p => { box.replaceChildren(esitoNodo(`Scrittura: ${p} %`, "Le ritroverai nel QSO di prova."), bott("Rifai la scrittura", "largo", () => va(2))); sotto.pronto(); }});
     return ["Codice Q e sigle", prime.map(t => t.sigla).join(" e "), righello(nomi, k, [], va), box, sotto];
   },
   qso() {
     const box = el("div", ""), c = {ruolo: S.imp.ruolo ?? "rispondo", guida: S.imp.guida ?? "si", modo: S.imp.modo ?? "scrivi", tipo: S.imp.qso === "lungo" ? "lungo" : "breve"}, TIPI = ["breve", "lungo"];
     const campo = (nome, k, ph) => { const i = el("input"); Object.assign(i, {value: S.profilo[k], placeholder: ph, autocomplete: "off", autocorrect: "off", autocapitalize: "characters", spellcheck: false}); i.addEventListener("input", () => { S.profilo[k] = normalizza(i.value); salva(); }); return el("label", "", nome, i); };
     const sel = (nome, k, opz) => { const s = el("select"); for (const [v, t] of opz) { const o = el("option", "", t); o.value = v; s.append(o); } s.value = c[k]; s.addEventListener("change", () => { c[k] = S.imp[k] = s.value; salva(); }); return el("label", "", nome, s); };
-    const APRE = [["QRL?", "Chiedi se la frequenza è libera"], ["CQ CQ DE IU1XJQ K", "Chiami: a tutti, qui IU1XJQ, passo"], ["UR RST 599 = NAME MARIO = QTH ALBA = HW? K", "Rapporto, nome, località, come mi ricevi?"]], CHIUDE = ["TNX QSO 73 <SK>", "Grazie del collegamento, saluti, fine"];
-    const SCHEMA = {breve: ["Il più comune: chi sei, come ti sento, dove sei.", [...APRE, CHIUDE]], lungo: ["Come quello breve, con un passaggio in più: la tua stazione e il tempo che fa.", [...APRE, ["HR PWR 5W = ANT DIPOLE = WX SUNNY TEMP 15 = UR WX? K", "Potenza, antenna, tempo che fa. E da te?"], CHIUDE]]}[c.tipo];
+    const APRE = [["QRL?", "Chiedi se la frequenza è libera"], ["CQ CQ DE IU1XJQ K", "Chiamata generale: «a tutti, qui IU1XJQ, passo»"], ["UR RST 599 = NAME MARIO = QTH ALBA = HW? K", "Rapporto, nome, località, come mi ricevi?"]], CHIUDE = ["TNX QSO 73 <SK>", "Grazie del collegamento, saluti, fine"];
+    const SCHEMA = {breve: ["Lo schema più comune: nominativi, rapporto, nome e località.", [...APRE, CHIUDE]], lungo: ["Come il QSO breve, con un passaggio in più sulla stazione e sul tempo.", [...APRE, ["HR PWR 5W = ANT DIPOLE = WX SUNNY TEMP 15 = UR WX? K", "Potenza, antenna, tempo. Che tempo fa da te?"], CHIUDE]]}[c.tipo];
     const passi = el("ol", "passi-qso"); for (const [cw, it] of SCHEMA[1]) passi.append(el("li", "", conSigle(cw), el("span", "", it), bott("▶", "piccolo", () => suona(cw))));
-    metti(box, righello(["Breve", "Due chiacchiere"], TIPI.indexOf(c.tipo), [], i => { S.imp.qso = TIPI[i]; salva(); ridisegna(); }), el("p", "grande-testo", `${SCHEMA[0]} Tocca le sigle per la spiegazione.`), passi, bott("Comincia il QSO", "principale largo", () => { const no = nonTrasmissibili(io().call + io().nome + io().qth); if (no.length) { avviso("In Morse non si trasmettono: " + no.join(" ")); return; } scrollTo(0, 0); partita(box, c); }), el("p", "nota", `È un QSO di prova: l'altra stazione la fa l'app. ${c.ruolo === "chiamo" ? "Tu chiami CQ e lei ti risponde." : "Lei chiama CQ e tu rispondi."}${c.guida === "si" ? " Le frasi da battere le trovi scritte." : ""} Se perdi qualcosa puoi chiederlo: QRS, più piano; AGN, ripeti; oppure QTH?, NAME?, RST?${c.tipo === "lungo" ? ", PWR?" : ""}`),
+    metti(box, righello(["Breve", "Due chiacchiere"], TIPI.indexOf(c.tipo), [], i => { S.imp.qso = TIPI[i]; salva(); ridisegna(); }), el("p", "grande-testo", `${SCHEMA[0]} Tocca le sigle per la spiegazione.`), passi, bott("Comincia il QSO", "principale largo", () => { const no = nonTrasmissibili(io().call + io().nome + io().qth); if (no.length) { avviso("In Morse non si trasmettono: " + no.join(" ")); return; } scrollTo(0, 0); partita(box, c); }), el("p", "nota", `È un collegamento di prova: l'altra stazione è simulata dall'app e nulla viene trasmesso via radio. ${c.ruolo === "chiamo" ? "Tu chiami CQ e l'app risponde." : "L'app chiama CQ e tu rispondi."}${c.guida === "si" ? " A ogni passaggio trovi indicata la frase da trasmettere." : ""} Se non capisci, puoi chiedere QRS (più lentamente), AGN (ripeti) oppure QTH?, NAME?, RST?${c.tipo === "lungo" ? ", PWR?" : ""}`),
       el("details", "altro", el("summary", "", "Opzioni"), el("div", "campi uno", sel("Chi comincia", "ruolo", [["rispondo", "Chiama l'app, io rispondo"], ["chiamo", "Chiamo io, l'app risponde"]]), sel("Aiuto", "guida", [["si", "Con le frasi scritte"], ["no", "Senza aiuto"]]), sel("Come trasmetti", "modo", [["scrivi", "Scrivendo"], ["tasto", "Con il tasto"]])), el("div", "campi", campo("Nominativo", "call", "IU1XJQ"), campo("Nome", "nome", "MARIO"), campo("Località", "qth", "ALBA"))),
-      riga("In aria", "Il primo QSO, le buone maniere, il registro", "letture", "aria"));
+      riga("Operare in radio", "Il primo collegamento, le regole, il registro", "letture", "aria"));
     return ["Il QSO", "Il collegamento radio", box];
   },
   progressi() {
     const giorni = Object.keys(S.giorni).sort(); let fila = 0; const d = new Date(); if (!S.giorni[oggi()]) d.setDate(d.getDate() - 1);
     for (;; d.setDate(d.getDate() - 1)) { const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; if (!S.giorni[k]) break; fila++; }
     const num = (n, t) => el("div", "", el("b", "", String(n)), el("small", "", t));
-    const griglia = st => { const g = el("div", "lettere-stato"); for (const c of caratteri(LEZIONI.length)) { const v = st[c]; if (!v?.length) continue; const p = Math.round(100 * (v.length - sbagliate(v)) / v.length), i = el("i"); i.style.width = p + "%"; if (p < 90) i.style.background = "var(--rosso)"; g.append(el("div", "", c, el("small", "", p + "\u00a0%"), el("div", "barretta", i))); } return g.children.length ? g : el("p", "nota", "Ancora niente: si riempie facendo le lezioni."); };
+    const griglia = st => { const g = el("div", "lettere-stato"); for (const c of caratteri(LEZIONI.length)) { const v = st[c]; if (!v?.length) continue; const p = Math.round(100 * (v.length - sbagliate(v)) / v.length), i = el("i"); i.style.width = p + "%"; if (p < 90) i.style.background = "var(--rosso)"; g.append(el("div", "", c, el("small", "", p + "\u00a0%"), el("div", "barretta", i))); } return g.children.length ? g : el("p", "nota", "Nessun dato: i progressi compaiono dopo la prima lezione."); };
     const fonti = el("ol", "fonti-corso"); for (const [t, f, u] of FONTI) { if (!u) { fonti.append(el("li", "", `${t}: ${f}`)); continue; } const a = el("a", "", f); a.href = u; a.target = "_blank"; a.rel = "noopener"; fonti.append(el("li", "", t + ": ", a)); }
     const tutteQ = TERMINI.filter(t => t.es).map(t => t.sigla);
-    return ["Progressi e fonti", "Restano solo su questo telefono", el("div", "numeri", num(`${LEZIONI.filter(l => bene(l.n)).length}/${LEZIONI.length}`, "lezioni superate"), num(fila, "giorni di fila"), num(sapute(S.cod, tutteQ) + "/" + tutteQ.length, "sigle che sai")),
-      el("h2", "titoletto", "Quanto le riconosci, a sentirle"), griglia(S.car), el("h2", "titoletto", "Quanto le scrivi giuste, in Morse"), griglia(S.bat), el("p", "nota", "Negli ultimi venti tentativi."), el("h2", "titoletto", "Fonti del corso"), el("p", "nota prima", "Sono i libri e i siti studiati per scrivere il corso. I testi sono nostri, non copiati. Per aprire i siti serve internet."), fonti,
-      el("h2", "titoletto", "Ricominciare"), bott("Azzera i progressi", "largo", b => { if (b.dataset.si) { S.corso = {}; S.libro = {}; S.foglio = 1; pagina = null; S.ultima = [1, 0]; S.car = {}; S.bat = {}; S.scambi = {car: {}, bat: {}}; S.cod = {}; S.giorni = {}; S.mano = {}; S.qso = 0; salva(); vai("progressi", null, null, true); } else { b.dataset.si = 1; b.textContent = "Tocca di nuovo per azzerare davvero"; setTimeout(() => { delete b.dataset.si; b.textContent = "Azzera i progressi"; }, 4000); } })];
+    return ["Progressi e fonti", "Sono salvati solo su questo telefono", el("div", "numeri", num(`${LEZIONI.filter(l => bene(l.n)).length}/${LEZIONI.length}`, "lezioni superate"), num(fila, "giorni di fila"), num(sapute(S.cod, tutteQ) + "/" + tutteQ.length, "sigle che sai")),
+      el("h2", "titoletto", "Ascolto: quanto riconosci ogni lettera"), griglia(S.car), el("h2", "titoletto", "Scrittura: quanto trasmetti bene ogni lettera"), griglia(S.bat), el("p", "nota", "Negli ultimi venti tentativi."), el("h2", "titoletto", "Fonti del corso"), el("p", "", CREDITO), el("p", "nota prima", "Gli altri libri e siti consultati. Per aprire i siti serve internet."), fonti,
+      el("h2", "titoletto", "Ricominciare"), bott("Azzera i progressi", "largo", b => { if (b.dataset.si) { S.corso = {}; S.libro = {}; S.foglio = 1; pagina = null; S.ultima = [1, 0]; S.car = {}; S.bat = {}; S.scambi = {car: {}, bat: {}}; S.cod = {}; S.giorni = {}; S.mano = {}; S.qso = 0; salva(); vai("progressi", null, null, true); } else { b.dataset.si = 1; b.textContent = "Tocca di nuovo per confermare"; setTimeout(() => { delete b.dataset.si; b.textContent = "Azzera i progressi"; }, 4000); } })];
   }
 };
 // Una partita del simulatore.
@@ -606,7 +607,7 @@ function partita(box, c) {
   const turno = () => {
     spegniTasto(); sotto.replaceChildren(); if (q.finito) { fineQso(); return; }
     const s = q.suggerimento();
-    if (c.guida === "si" && s) sotto.append(el("div", "chicca", el("p", "genere", "Copione"), conSigle(s.cw), el("p", "", s.it), el("div", "comandi", ascolta(s.cw, "▶ Senti come suona"))));
+    if (c.guida === "si" && s) sotto.append(el("div", "chicca", el("p", "genere", "Da trasmettere"), conSigle(s.cw), el("p", "", s.it), el("div", "comandi", ascolta(s.cw, "▶ Senti come suona"))));
     let t = null, inp = null; const manda = () => {
       t?.finito(); const testo = t ? t.letto : inp.value; if (!attaccato(testo)) { avviso(t ? "Batti il tuo messaggio, poi tocca «Passo»." : "Scrivi il tuo messaggio, poi tocca «Passo»."); return; }
       const g = t && c.guida === "si" && s ? giudizioMano(s.cw, t) : null; dial.append(el("div", "battuta tu", el("span", "chi", "Tu"), conSigle(canone(testo)), g));
@@ -619,7 +620,7 @@ function partita(box, c) {
   const DATI = {call: ["Il suo nominativo", "Nominativo"], rst: ["Il rapporto che ti ha dato", "Rapporto"], nome: ["Il suo nome", "Nome"], qth: ["La sua località", "Località"], pwr: ["La sua potenza", "Potenza"]}, uguali = (k, a) => { const x = attaccato(a), y = attaccato(lui[k]); return k === "pwr" ? x.replace(/\D/g, "") === y.replace(/\D/g, "") : x === y; };
   const fineQso = () => {
     S.qso++; praticato(); salva(); const voci = DA_CAPIRE[c.tipo], campi = {}, form = el("div", "campi"); for (const k of voci) { campi[k] = el("input"); Object.assign(campi[k], {autocomplete: "off", autocorrect: "off", spellcheck: false}); form.append(el("label", "", DATI[k][0], campi[k])); } const es = el("div", ""), tutti = voci.length;
-    sotto.append(el("h2", "titoletto", "Collegamento finito: che cosa hai capito?"), form, bott("Controlla", "principale largo", b => { b.hidden = true; let ok = 0; const u = el("ul", ""); for (const k of voci) { const g = uguali(k, campi[k].value); ok += g; u.append(el("li", "", `${DATI[k][1]}: `, el("b", "", lui[k]), g ? " (giusto)" : campi[k].value ? ` (hai scritto ${campi[k].value.toUpperCase()})` : " (non scritto)")); } es.append(el("div", "chicca", el("h3", "", `${ok} su ${tutti}`), u, el("p", "", ok === tutti ? mostrato ? "Tutto giusto. La prossima volta prova senza mostrare il testo." : "Tutto giusto, a orecchio. Complimenti!" : "Ti è sfuggito qualcosa? Capita. La prossima volta chiedilo: QTH?, NAME?, RST? oppure PSE AGN."))); }), es, bott("Un altro QSO", "largo", () => { generazione++; partita(box, c); }), bott("Torna all'inizio", "largo", () => vai("home")));
+    sotto.append(el("h2", "titoletto", "Collegamento terminato. Che cosa hai ricevuto?"), form, bott("Controlla", "principale largo", b => { b.hidden = true; let ok = 0; const u = el("ul", ""); for (const k of voci) { const g = uguali(k, campi[k].value); ok += g; u.append(el("li", "", `${DATI[k][1]}: `, el("b", "", lui[k]), g ? " (giusto)" : campi[k].value ? ` (hai scritto ${campi[k].value.toUpperCase()})` : " (non scritto)")); } es.append(el("div", "chicca", el("h3", "", `${ok} su ${tutti}`), u, el("p", "", ok === tutti ? mostrato ? "Tutto giusto. La prossima volta prova senza mostrare il testo." : "Tutto giusto, ricevuto a orecchio." : "Alcuni dati non sono corretti. La prossima volta chiedi di ripeterli: QTH?, NAME?, RST? oppure PSE AGN."))); }), es, bott("Un altro QSO", "largo", () => { generazione++; partita(box, c); }), bott("Torna all'inizio", "largo", () => vai("home")));
   };
   const i = q.inizio(); if (i.messaggio) sente(i); turno();
 }
@@ -644,6 +645,6 @@ navigator.storage?.persist?.().catch(() => {});
 // Versione nuova: arriva mentre l'app è aperta e si carica da sola appena sei nella pagina iniziale.
 if ("serviceWorker" in navigator) {
   const vecchia = !!navigator.serviceWorker.controller; let ricarico = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!vecchia || ricarico) return; ricarico = true; if (profondo === 0 && $("suono").hidden) location.reload(); else { daRicaricare = true; avviso("È arrivata una versione nuova dell'app: si carica quando torni alla pagina iniziale."); } });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!vecchia || ricarico) return; ricarico = true; if (profondo === 0 && $("suono").hidden) location.reload(); else { daRicaricare = true; avviso("È disponibile una nuova versione dell'app: verrà caricata quando torni alla pagina iniziale."); } });
   navigator.serviceWorker.register("./sw.js", {updateViaCache: "none"}).then(r => document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
 }

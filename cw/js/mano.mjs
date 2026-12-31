@@ -16,12 +16,12 @@ export function giudica(testo, segni, pause) {
   const punto = punti.length ? med(punti) : med(linee) / 3;
   const r = {ppm: Math.round(1200 / punto), linea: linee.length && punti.length ? med(linee) / punto : null, dentro: dentro.length ? med(dentro) / punto : null, fra: fra.length ? med(fra) / punto : null,
     regolare: Math.max(scarto(punti), scarto(linee)), consigli: []};
-  if (r.linea && r.linea < 2.3) r.consigli.push("Le linee sono corte: tienile giù tre volte un punto.");
-  if (r.linea && r.linea > 4.2) r.consigli.push("Le linee sono lunghe: bastano tre punti.");
-  if (r.dentro && r.dentro > 1.9) r.consigli.push("Dentro la lettera le pause sono larghe: la lettera deve essere un suono unico.");
-  if (r.fra && r.fra < 2.2) r.consigli.push("Le lettere sono troppo attaccate: lascia un respiro fra una e l'altra.");
-  if (r.regolare > 0.25) r.consigli.push("Le durate cambiano molto: vai più piano e cerca lo stesso ritmo.");
-  if (!r.consigli.length) r.consigli.push("Bel ritmo: durate e pause sono giuste.");
+  if (r.linea && r.linea < 2.3) r.consigli.push("Le linee sono corte: devono durare quanto tre punti.");
+  if (r.linea && r.linea > 4.2) r.consigli.push("Le linee sono lunghe: devono durare quanto tre punti.");
+  if (r.dentro && r.dentro > 1.9) r.consigli.push("Le pause all'interno delle lettere sono troppo lunghe: i segni di una lettera vanno trasmessi uniti.");
+  if (r.fra && r.fra < 2.2) r.consigli.push("Le lettere sono troppo vicine: lascia una pausa più lunga fra l'una e l'altra.");
+  if (r.regolare > 0.25) r.consigli.push("La durata dei segni non è costante: rallenta e mantieni un ritmo regolare.");
+  if (!r.consigli.length) r.consigli.push("Ritmo corretto: durate e pause sono regolari.");
   return r;
 }
 
@@ -63,6 +63,6 @@ export function giudicaRiga(d, punto = 0) {
   const media = a => a.reduce((x, y) => x + y, 0) / a.length, m = media(d), scarto = Math.sqrt(media(d.map(x => (x - m) ** 2))) / m, coda = media(d.slice(-3)) / media(d.slice(0, 3)), consigli = [];
   if (coda < 0.78) consigli.push("Gli ultimi sono più corti dei primi: tieni lo stesso ritmo fino in fondo."); else if (coda > 1.28) consigli.push("Gli ultimi sono più lunghi dei primi: tieni lo stesso ritmo fino in fondo.");
   else if (scarto > 0.22) consigli.push("Non sono tutti uguali: vai più piano.");
-  const linea = punto ? m / punto : 0; if (linea && linea < 2.3) consigli.push("Le linee sono corte: ognuna vale tre punti."); else if (linea > 4.2) consigli.push("Le linee sono troppo lunghe: lasciale un po' prima.");
+  const linea = punto ? m / punto : 0; if (linea && linea < 2.3) consigli.push("Le linee sono corte: ognuna vale tre punti."); else if (linea > 4.2) consigli.push("Le linee sono troppo lunghe: rilasciale prima.");
   return {media: m, scarto, coda, linea, bene: !consigli.length, consigli};
 }

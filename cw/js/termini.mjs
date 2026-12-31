@@ -11,7 +11,7 @@ const D = [
   ["HR", "Dall'inglese here.", "Qui, da me.", "Introduce le notizie della tua parte.", "HR ANT", "qui l'antenna"],
   ["NIL", "Dal latino nihil, niente.", "Niente, non ho ricevuto nulla.", "Quando non hai capito o non hai altro da dire.", "NIL HR", "qui niente"],
   ["SRI", "Dall'inglese sorry.", "Mi dispiace, scusa.", "Prima di chiedere una ripetizione.", "SRI NIL", "scusa, non ho ricevuto"],
-  ["HI", "Origine incerta: si ascolta come una risata.", "Risata.", "Di solito raddoppiata: HI HI.", "HI HI", "ah ah"],
+  ["HI", "Origine incerta: il suono dei segni ricorda una risata.", "Risata.", "Di solito raddoppiata: HI HI.", "HI HI", "ah ah"],
   ["UR", "Dall'inglese your, you are.", "Tuo, tu sei.", "Apre il rapporto: «UR RST…».", "UR RST 579", "il tuo rapporto è 579"],
   ["TU", "Dall'inglese thank you.", "Grazie, in breve.", "Molto usato alla fine. Non è il «tu» italiano.", "TU", "grazie"],
   ["CU", "Dall'inglese see you, letto lettera per lettera.", "Ci risentiamo.", "Nei saluti.", "TU CU", "grazie, ci risentiamo"],
@@ -24,10 +24,10 @@ const D = [
   ["YL", "Dall'inglese young lady.", "Radioamatrice.", "Si usa a qualunque età.", "TU YL", "grazie (a una radioamatrice)"],
   ["CQ", "Dalla telegrafia su filo inglese: avviso a tutte le stazioni. «Seek you», ti cerco, è una spiegazione venuta dopo.", "Chiamata generale: chiunque può rispondere.", "Si ripete due o tre volte, poi DE e il tuo nominativo.", "CQ CQ DE", "chiamata generale da…"],
   ["QTH", Q, "La mia località è… Con il punto interrogativo: dove ti trovi?", "Si trasmette prima del nome del paese.", "QTH ROMA", "sono a Roma"],
-  ["QSO", Q, "Collegamento fra due stazioni.", "Fra radioamatori è una parola come le altre: «grazie del QSO».", "TU FER QSO", "grazie del collegamento"],
+  ["QSO", Q, "Collegamento fra due stazioni.", "Fra radioamatori si usa come una parola comune: «grazie del QSO».", "TU FER QSO", "grazie del collegamento"],
   ["QSL", Q, "Ricevuto, confermo. È anche la cartolina di conferma.", "Con il punto interrogativo chiede: confermi?", "QSL?", "confermi?"],
   ["PSE", "Dall'inglese please.", "Per favore.", "Davanti a una richiesta.", "PSE QTH", "per favore, la località"],
-  ["AGN", "Dall'inglese again.", "Ancora, ripeti.", "Quando ti è sfuggito qualcosa: non c'è da vergognarsi.", "PSE AGN", "ripeti, per favore"],
+  ["AGN", "Dall'inglese again.", "Ancora, ripeti.", "Si usa quando non si è ricevuta una parte del messaggio.", "PSE AGN", "ripeti, per favore"],
   ["GM", "Dall'inglese good morning.", "Buongiorno.", "Saluto d'apertura, secondo l'ora di chi ascolta.", "GM OM", "buongiorno, amico"],
   ["GA", "Dall'inglese good afternoon.", "Buon pomeriggio.", "Saluto d'apertura.", "GA OM", "buon pomeriggio, amico"],
   ["GE", "Dall'inglese good evening.", "Buonasera.", "Saluto d'apertura.", "GE OM", "buonasera, amico"],
@@ -62,7 +62,7 @@ const D = [
   ["QRM", Q, "Sono disturbato da altre stazioni.", "Spiega perché chiedi di ripetere.", "SRI QRM", "scusa, c'è interferenza"],
   ["QRN", Q, "Ho disturbi atmosferici o scariche.", "Come QRM, ma il disturbo è naturale.", "QRN HR", "qui ci sono scariche"],
   ["QSB", Q, "Il segnale va e viene (evanescenza).", "Avvisa chi trasmette che a tratti lo perdi.", "QSB HR", "qui il segnale va e viene"],
-  ["QRS", Q, "Trasmetti più lentamente.", "La richiesta più utile per chi impara: chi è corretto rallenta.", "PSE QRS", "più lento, per favore"],
+  ["QRS", Q, "Trasmetti più lentamente.", "È la richiesta più utile per chi impara: il corrispondente rallenta.", "PSE QRS", "più lento, per favore"],
   ["QRQ", Q, "Trasmetti più velocemente.", "Quando la velocità è troppo bassa per te.", "PSE QRQ", "più veloce, per favore"],
   ["QSY", Q, "Cambia frequenza.", "Seguito dalla frequenza su cui andare.", "PSE QSY", "cambia frequenza, per favore"],
   ["QRP", Q, "Diminuisci la potenza. Fra radioamatori: stazione a bassa potenza.", "In CW di solito 5 watt o meno.", "HR QRP 5W", "qui bassa potenza, 5 watt"],
@@ -101,7 +101,7 @@ const D = [
   ["RAIN", "Parola inglese rain.", "Piove.", "Dopo WX.", "", ""],
   ["WINDY", "Parola inglese windy.", "C'è vento.", "Dopo WX.", "", ""],
   ["XYL", "Dall'inglese ex young lady.", "Moglie.", "Nelle chiacchiere fra amici.", "73 XYL", "saluti a tua moglie"],
-  ["SWL", "Dall'inglese short wave listener.", "Radioascoltatore: ascolta e non trasmette.", "Chi impara il CW comincia da qui.", "SWL", "radioascoltatore"]
+  ["SWL", "Dall'inglese short wave listener.", "Radioascoltatore: ascolta e non trasmette.", "L'ascolto è il primo passo per chi impara la telegrafia.", "SWL", "radioascoltatore"]
 ];
 export const TERMINI = D.map(([sigla, origine, vuol, uso, es, esIt]) => ({sigla, origine, vuol, uso, es, esIt,
   gruppo: /^Q[A-Z]{2}$/.test(sigla) ? "q" : ["AR", "BT", "K", "KN", "SK", "BK", "AS", "HH"].includes(sigla) ? "proc" : "sigle"}));
